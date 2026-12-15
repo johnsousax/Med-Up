@@ -37,6 +37,8 @@ Responder sempre em **português**. O dono do projeto é o Jon (NexusUp Company)
 cd app && python3 -m http.server 8790 &
 python3 tests/fluxo_completo.py 1400 900 d   # computador
 python3 tests/fluxo_completo.py 390 844 m    # celular
+python3 tests/cadastro_video.py 1400 900 d   # cadastro + vídeo (dois navegadores)
+python3 tests/cadastro_video.py 390 844 m
 ```
 O teste usa um banco simulado (`tests/mock_banco.py`) e falha se algum fluxo quebrar.
 

@@ -55,10 +55,10 @@ const COL = {
   medup_availability_rules: 'rules', medup_availability_exceptions: 'exceptions', medup_shifts: 'shifts',
   medup_appointments: 'appointments', medup_queue: 'queue', medup_documents: 'documents', medup_home_visits: 'visits',
   medup_medications: 'medications', medup_dose_logs: 'doses', medup_health_logs: 'health', medup_ai_messages: 'ai',
-  medup_videos: 'videos', medup_activity: 'activity'
+  medup_videos: 'videos', medup_activity: 'activity', medup_accounts: 'accounts', medup_rtc: 'rtc'
 };
 let D = null;                      // estado vindo do banco
-const NET = { pending: [], busy: false, online: true, err: null, synced: 0 };
+const NET = { pending: [], busy: false, pulling: false, wseq: 0, online: true, err: null, synced: 0 };
 
 function wsKey() {
   const q = new URLSearchParams(location.search).get('w');
@@ -94,14 +94,17 @@ function applyState(s) {
   D = s; saveCache();
 }
 async function pull(force) {
-  if (NET.pending.length || NET.busy) return false;
+  if (NET.pending.length || NET.busy || (NET.pulling && !force)) return false;
+  const ws = WS, seq = NET.wseq; NET.pulling = true;
   try {
-    const s = await rpc('medup_state', { p_key: WS, p_rev: force || !D ? null : D.rev });
+    const s = await rpc('medup_state', { p_key: ws, p_rev: force || !D ? null : D.rev });
+    if (ws !== WS) return false;                            // trocou de ambiente no meio
     NET.online = true; NET.err = null; NET.synced = Date.now();
     if (s && s.same) { onNet(); return false; }
-    if (NET.pending.length || NET.busy) return false;      // chegou escrita local no meio
+    if (NET.pending.length || NET.busy || seq !== NET.wseq) { setTimeout(() => pull(false), 150); return false; }   // houve gravação local no meio: lê de novo
     applyState(s); onData(); onNet(); return true;
   } catch (e) { NET.online = false; NET.err = String(e.message || e); onNet(); return false; }
+  finally { NET.pulling = false; }
 }
 /* grava uma linha (otimista: muda na tela na hora e envia ao banco em fila) */
 function put(table, row) {
@@ -112,7 +115,7 @@ function put(table, row) {
     else if (i >= 0) Object.assign(arr[i], row);
     else { const n = new Date().toISOString(); arr.push(Object.assign({ created_at: n, issued_at: n, logged_at: n, started_at: n, paid_at: n }, row)); }
   }
-  NET.pending.push([table, row]); saveCache(); flush();
+  NET.wseq++; NET.pending.push([table, row]); saveCache(); flush();
 }
 const remove = (table, id) => put(table, { id, deleted_at: new Date().toISOString() });
 async function flush() {

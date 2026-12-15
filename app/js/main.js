@@ -55,7 +55,10 @@ function render() {
   try { sessionStorage.setItem('medup-role', ui.role); } catch (e) {}
   $('#side').innerHTML = side(); $('#mbar').innerHTML = mbar();
   const b0 = document.querySelector('#stage .body'), prev = b0 ? b0.scrollTop : 0;
+  const keep = {}; document.querySelectorAll('#stage video.rv, #stage video.lv').forEach(v => { keep[v.id] = v; });
   $('#stage').innerHTML = !D ? loadingView() : ui.role === 'p' ? viewP() : ui.role === 'd' ? viewD() : viewA();
+  for (const id in keep) { const n = document.getElementById(id); if (n && n !== keep[id] && n.tagName === 'VIDEO') n.replaceWith(keep[id]); }
+  attachVideos();
   const b = document.querySelector('#stage .body');
   if (b && ui._chatBottom) b.scrollTop = b.scrollHeight;
   else if (b && ui._keepScroll) b.scrollTop = prev;
@@ -72,6 +75,7 @@ function softRender() {
 function tick() {
   document.querySelectorAll('.clk').forEach(e => e.textContent = hm(Date.now()));
   document.querySelectorAll('[data-since]').forEach(e => e.textContent = mmss(Date.now() - Number(e.dataset.since)));
+  document.querySelectorAll('[data-until]').forEach(e => e.textContent = Math.max(0, Math.ceil((Number(e.dataset.until) - Date.now()) / 1000)));
 }
 function onData() {
   if (!ui.booted) {
@@ -135,11 +139,12 @@ function medsFromDocFlow(doc) {
 
 function act(a, d, el) {
   const p = ui.p, dd = ui.d;
+  if (a.startsWith('su-') && signupAct(a, d)) return;
   switch (a) {
     /* geral */
     case 'role': ui.role = d.v; render(); break;
     case 'retry': pull(true); render(); break;
-    case 'reset': newWorkspace(); ui.booted = false; Object.assign(ui.p, { s: 'welcome', tab: 'home', prev: [], sel: null, curQ: null, sheet: null, medForm: null }); Object.assign(ui.d, { s: 'home', tab: 'home', callId: null, sheet: null }); ui.alerted = {}; render(); pull(true); break;
+    case 'reset': rtcStop('p'); rtcStop('d'); newWorkspace(); ui.booted = false; Object.assign(ui.p, { s: 'welcome', tab: 'home', prev: [], sel: null, curQ: null, sheet: null, medForm: null }); Object.assign(ui.d, { s: 'home', tab: 'home', callId: null, sheet: null }); ui.alerted = {}; render(); pull(true); break;
     case 'newwin': window.open(shareLink('&v=medico'), 'medup-medico', 'width=480,height=900'); break;
     case 'share': { const l = shareLink(); const done = () => { localToast(ui.role, 'Link copiado. Quem abrir vê esta mesma demonstração.'); render(); };
       if (navigator.clipboard) navigator.clipboard.writeText(l).then(done, () => { localToast(ui.role, l); render(); }); else { localToast(ui.role, l); render(); } break; }
@@ -194,11 +199,17 @@ function act(a, d, el) {
       const id = newId(), who = p.tri.who || me().name;
       put('medup_queue', { id, patient_name: who, symptom: sym.slice(0, 200), since_label: p.tri.since, status: 'aguardando' });
       p.curQ = id; p.s = 'calling'; p.prev = ['home'];
+      if (rtcSupported()) getMedia('p').then(attachVideos).catch(() => {});   // pede câmera já no toque
       notify('d', 'Novo paciente no plantão — ' + who); log('Plantão — ' + who + ' entrou na fila'); render(); break;
     }
-    case 'cancel-call': { const q = myQ(); if (q) put('medup_queue', { id: q.id, status: 'cancelada' }); p.s = 'home'; p.prev = []; log('Chamada cancelada pelo paciente'); render(); break; }
-    case 'ctl': if (d.v === 'mic') p.mic = p.mic === false; if (d.v === 'cam') p.cam = p.cam === false; if (d.v === 'chat') localToast(ui.role, 'Chat da consulta (simulado)'); render(); break;
-    case 'call-end': { const q = myQ(); if (q) finishQ(q.id, 'p'); p.s = 'summary'; render(); break; }
+    case 'cancel-call': { const q = myQ(); rtcStop('p'); if (q) put('medup_queue', { id: q.id, status: 'cancelada' }); p.s = 'home'; p.prev = []; log('Chamada cancelada pelo paciente'); render(); break; }
+    case 'ctl': { const side = ui.role === 'd' ? 'd' : 'p', st = ui[side]; if (d.v === 'mic') st.mic = st.mic === false; if (d.v === 'cam') st.cam = st.cam === false; if (d.v === 'chat') localToast(ui.role, 'Chat da consulta (simulado)'); applyMute(side); render(); break; }
+    case 'sim-accept': { const q = myQ(); if (q) acceptQ(q.id, 'auto'); break; }
+    case 'copy-doc-link': { const l = shareLink('&v=medico'), done = () => { localToast('p', 'Link do médico copiado. Abra em outro aparelho e toque em Atender.'); render(); };
+      if (navigator.clipboard) navigator.clipboard.writeText(l).then(done, () => { localToast('p', l); render(); }); else { localToast('p', l); render(); } break; }
+    case 'rtc-play': { const v = document.getElementById('rv-' + d.v); if (v) v.play().catch(() => {}); if (el) el.hidden = true; break; }
+    case 'rtc-retry': if (dd.callId) { rtcStartDoctor(dd.callId); localToast('d', 'Reconectando o vídeo…'); render(); } break;
+    case 'call-end': { const q = myQ(); rtcStop('p'); if (q) finishQ(q.id, 'p'); p.s = 'summary'; render(); break; }
     case 'rate': { const q = myQ(); if (q) put('medup_queue', { id: q.id, rating: Number(d.v) }); ui._keepScroll = true; render(); break; }
     case 'sum-done': p.s = 'home'; p.tab = 'home'; p.prev = []; p.curQ = null; render(); break;
     /* consultas */
@@ -270,9 +281,9 @@ function act(a, d, el) {
     /* médico */
     case 'd-tab': dd.tab = d.v; dd.s = 'home'; render(); break;
     case 'd-avail': { const c = curDoc(); put('medup_doctors', { id: c.id, online: !c.online }); log(c.name + (c.online ? ' ficou disponível' : ' entrou em pausa')); render(); break; }
-    case 'd-accept': acceptQ(d.id, 'manual'); dd.callId = d.id; dd.s = 'call'; render(); break;
-    case 'd-join': dd.callId = d.id; dd.s = 'call'; render(); break;
-    case 'd-end': { const q = D.queue.find(x => x.id === dd.callId); const n = document.getElementById('dnotes'); if (q && n) put('medup_queue', { id: q.id, notes: n.value.slice(0, 3000) }); if (q) finishQ(q.id, 'd'); dd.s = 'home'; dd.callId = null; localToast('d', 'Consulta finalizada. Documentos enviados.'); render(); break; }
+    case 'd-accept': acceptQ(d.id, 'manual'); dd.callId = d.id; dd.s = 'call'; render(); rtcStartDoctor(d.id); break;
+    case 'd-join': dd.callId = d.id; dd.s = 'call'; render(); if (!RTC.d || RTC.d.qid !== d.id) rtcStartDoctor(d.id); break;
+    case 'd-end': { rtcStop('d'); const q = D.queue.find(x => x.id === dd.callId); const n = document.getElementById('dnotes'); if (q && n) put('medup_queue', { id: q.id, notes: n.value.slice(0, 3000) }); if (q) finishQ(q.id, 'd'); dd.s = 'home'; dd.callId = null; localToast('d', 'Consulta finalizada. Documentos enviados.'); render(); break; }
     case 'd-sheet': { const q = D.queue.find(x => x.id === dd.callId), n = document.getElementById('dnotes'); if (q && n) put('medup_queue', { id: q.id, notes: n.value.slice(0, 3000) }); dd.sheet = d.v; render(); break; }
     case 'd-issue': {
       const q = D.queue.find(x => x.id === dd.callId); if (!q) break;
@@ -333,7 +344,7 @@ document.addEventListener('click', e => {
   if (!D && !['retry', 'role', 'reset'].includes(el.dataset.a)) return;
   act(el.dataset.a, el.dataset, el);
 });
-document.addEventListener('change', e => { if (D) onChange(e); });
+document.addEventListener('change', e => { if (D) onChange(e); suInput(e); });
 document.addEventListener('submit', e => {
   const f = e.target.closest('[data-form]'); if (!f) return; e.preventDefault();
   if (f.dataset.form === 'chat') { const q = document.getElementById('chatq'); const v = q ? q.value : ''; ui.p.chatDraft = ''; chatSend(v); }
@@ -341,11 +352,27 @@ document.addEventListener('submit', e => {
 document.addEventListener('input', e => {
   if (e.target.id === 'chatq') ui.p.chatDraft = e.target.value;
   if (e.target.id === 'tri-other') { ui.p.tri.other = e.target.value; const b = document.querySelector('[data-a="tri-send"]'); if (b) b.disabled = !triSymptom(ui.p.tri); }
+  suInput(e);
 });
+function suInput(e) {
+  const el = e.target, s = ui.p.su; if (!s || !el.id || !el.id.startsWith('su-')) return;
+  if (el.type === 'checkbox') {
+    s.cons[el.id.slice(5)] = el.checked;
+    const b = document.querySelector('[data-a="su-finish"]'); if (b) b.disabled = !CONS.filter(c => c[2]).every(c => s.cons[c[0]]);
+    return;
+  }
+  const k = el.id.slice(3), mask = { cpf: maskCpf, phone: maskPhone, cep: maskCep, codeIn: v => onlyDigits(v).slice(0, 6) }[k];
+  if (mask) { const v = mask(el.value); if (v !== el.value) el.value = v; }
+  s[k] = el.value;
+  if (s.err[k]) { s.err[k] = null; el.classList.remove('bad'); const f = el.parentNode.querySelector('.ferr'); if (f) f.remove(); }
+  if (k === 'cep' && onlyDigits(el.value).length === 8 && s._cep !== onlyDigits(el.value)) { s._cep = onlyDigits(el.value); lookupCep(el.value); }
+}
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(false); });
 
 /* ---------- início ---------- */
 setInterval(tick, 1000);
+const inCallUi = () => (ui.p.curQ && ['calling', 'call'].includes(ui.p.s)) || ui.d.s === 'call';
+setInterval(() => { if (!D) return; if (inCallUi()) pull(false); rtcTick(); }, 1000);
 setInterval(() => { if (!document.hidden && D) pull(false); }, MEDUP_CONFIG.pollMs);
 setInterval(() => { if (D) checkAlarms(); }, 15000);
 setInterval(() => { if (D && ui.role === 'd' && ui.d.s === 'home' && D.queue.some(q => q.status === 'aguardando')) softRender(); }, 15000);

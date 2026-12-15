@@ -12,7 +12,9 @@ Telemedicina por assinatura: médico de referência, plantão 24h por vídeo, es
 
 | Área | O que dá para fazer |
 |---|---|
-| **App do paciente** | Assinar plano (Essencial R$ 149,90 · Família R$ 299,90 · Casa R$ 499,90), plantão 24h com triagem, chamada simulada, receita e atestado, agendar com o médico de referência ou especialista (horários reais da agenda do médico), confirmar e cancelar consulta, visita em casa com acompanhamento, família e dependentes, documentos |
+| **Cadastro** | Criar conta com CPF validado (guardado só mascarado), endereço pelo CEP, código por SMS (simulado) e aceites de termos, privacidade e telemedicina |
+| **Videochamada** | Paciente e médico se veem e se ouvem de verdade, cada um no seu aparelho (WebRTC), com mudo, câmera e reconectar |
+| **App do paciente** | Assinar plano (Essencial R$ 149,90 · Família R$ 299,90 · Casa R$ 499,90), plantão 24h com triagem e videochamada, receita e atestado, agendar com o médico de referência ou especialista (horários reais da agenda do médico), confirmar e cancelar consulta, visita em casa com acompanhamento, família e dependentes, documentos |
 | **Assistente de remédios** | Horários do dia, alarme na hora (som + notificação do navegador), "Tomei / Adiar 15 min / Pular", adesão dos últimos 7 dias, estoque com aviso de renovação, lembretes criados a partir da receita, diário de pressão, glicemia e peso, conversa com regras de segurança (192, CVV 188, nada de diagnóstico) |
 | **Vídeo do dia** | Card na tela inicial, biblioteca por tema e player. A estrutura e a fila estão prontas. Os vídeos entram depois |
 | **App do médico** | Fila do plantão em tempo real, atendimento com prontuário, remédios e adesão do paciente, emissão de receita e atestado, **agenda completa** (dia, semana, horários semanais, folgas, plantões, pedir e assumir troca), pacientes, visitas e ganhos |

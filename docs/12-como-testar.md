@@ -13,6 +13,15 @@
 
 **Em dois aparelhos:** "Copiar link desta demonstração" e abra no outro. O paciente no celular e o médico no computador se veem em até 3 segundos.
 
+## Cadastro e videochamada de teste (v0.3)
+1. **Celular (paciente):** abra o site → **Reiniciar demonstração** (se já usou) → **Criar minha conta**. Use dados fictícios; CPF de teste válido: `529.982.247-25`. O CEP preenche o endereço. Digite o código que aparece no cartão amarelo. Marque os 3 aceites obrigatórios.
+2. Escolha o plano e confirme o pagamento (simulado). Em **Perfil** aparece o cadastro com o CPF mascarado.
+3. **Plantão 24h** → marque um sintoma → **Chamar o médico** → permita câmera e microfone → toque em **Copiar link do médico** e mande para o outro aparelho (WhatsApp, por exemplo).
+4. **Outro aparelho (médico):** abra o link → permita câmera e microfone → **Atender**. Em poucos segundos aparece "Vídeo conectado" nos dois.
+5. Teste mudo e câmera. Emita uma receita no meio da chamada. Encerre pelo médico: o paciente vai para o resumo e as câmeras desligam.
+
+Dicas: há 40 s para atender antes do atendimento simulado. Os dois no mesmo Wi-Fi é o caminho mais garantido. Se aparecer "O vídeo não conectou nesta rede", toque em reconectar (ícone de telefone no app do médico) ou troque o celular do 4G para o Wi-Fi. No computador, "Abrir app do médico em outra janela" também funciona (mesma câmera nas duas janelas).
+
 ## Teste automático
 O teste abre o app num navegador sem tela, simula o banco e percorre todos os fluxos acima, no tamanho de computador e de celular.
 
@@ -21,7 +30,10 @@ pip install playwright && python3 -m playwright install chromium
 cd app && python3 -m http.server 8790 &
 cd .. && python3 tests/fluxo_completo.py 1400 900 d
 python3 tests/fluxo_completo.py 390 844 m
+python3 tests/cadastro_video.py 1400 900 d     # cadastro + vídeo entre dois navegadores
+python3 tests/cadastro_video.py 390 844 m
 ```
+O `cadastro_video.py` abre dois navegadores com câmera falsa do Chromium, faz o cadastro (com ViaCEP simulado), chama o plantão, atende pelo médico e confere que o vídeo chegou dos dois lados (`connected` e imagem com largura > 0).
 Saída esperada: contagem de registros gravados e `ERRS []` (fora a fonte bloqueada no teste). Capturas em `/tmp/q_*.png`.
 
 - `tests/mock_banco.py`: banco simulado com o mesmo comportamento de `medup_state` e `medup_save`.

@@ -20,8 +20,9 @@ function sPWelcome() {
  <div class="col" style="margin-top:24px">
   ${[['clock', 'Plantão 24h', 'Fale com um médico em minutos'], ['pill', 'Assistente de remédios', 'Alarme, estoque e dúvidas do dia a dia'], ['house', 'Visita em casa', 'O médico vai até você']].map(([ic, t, s]) => `<div class="row"><div class="ico">${I(ic)}</div><div><h3>${t}</h3><div class="muted sm">${s}</div></div></div>`).join('')}
  </div>
- <div style="margin-top:auto;padding-top:24px"><button class="btn" data-a="p-go" data-s="plans">Conhecer os planos ${I('chev')}</button>
- <div class="muted xs" style="text-align:center;margin-top:12px">Protótipo de demonstração · dados fictícios</div></div></div></div>`;
+ <div class="col" style="margin-top:auto;padding-top:24px;gap:10px"><button class="btn" data-a="p-go" data-s="signup">${I('user-plus')}Criar minha conta</button>
+ <button class="btn ghost" data-a="p-go" data-s="plans">Ver demonstração pronta (Marina)</button>
+ <div class="muted xs" style="text-align:center;margin-top:4px">Protótipo de demonstração · use dados fictícios</div></div></div></div>`;
 }
 function planCard(code, opts = {}) {
   const P = planBy(code), on = ui.p.sel === code, dark = code === 'casa';
@@ -170,6 +171,8 @@ function sPCalling() {
  <div><h2>${docAvail() ? 'Chamando ' + esc(h.name) + '…' : 'Médicos em atendimento'}</h2>
  <p class="muted" style="margin-top:8px;line-height:1.5">${docAvail() ? 'Aguarde um instante. Você é o <b>' + pos + 'º</b> da fila.' : 'Você entrou na fila. Tempo estimado: poucos minutos.'}</p></div>
  <div class="card sm" style="text-align:left;width:100%"><div class="muted xs">SEU RELATO</div><div style="margin-top:4px"><b>${q ? esc(q.patient_name) : ''}</b> · ${q ? esc(q.symptom) : ''} · ${q ? esc(q.since_label) : ''}</div></div>
+ <div class="card sm vtip" style="text-align:left;width:100%"><b>Teste de vídeo de verdade</b><div style="margin-top:4px;line-height:1.45">Abra o app do médico em outro celular ou computador com o link abaixo e toque em <b>Atender</b>. Sem resposta em <b data-until="${ui.p.autoAt || 0}">40</b> s, o atendimento é simulado.</div>
+  <div class="grid2" style="margin-top:10px"><button class="btn sm2" data-a="copy-doc-link">Copiar link do médico</button><button class="btn ghost sm2" data-a="sim-accept">Simular agora</button></div></div>
  <button class="btn ghost" data-a="cancel-call">Cancelar chamada</button>
  </div></div>`;
 }
@@ -177,8 +180,7 @@ function sPCall() {
   const q = myQ(); if (!q) return sPHome();
   const h = refDoc();
   return `<div class="call"><div class="stat"><span class="row" style="gap:8px"><span class="live"></span>Em consulta</span><span class="mono" data-since="${Date.parse(q.started_at || q.created_at)}">00:00</span></div>
- <div class="selfv">Você</div>
- <div class="big"><div class="bigav">${DOC_AV}</div><div style="text-align:center"><h2 style="font-size:24px">${esc(q.doctor_name || h.name)}</h2><div style="color:#b9c7f3;font-size:14px;margin-top:4px">${esc(h.specialty)} · ${crmTxt(h)}</div></div><div class="wave">${'<i></i>'.repeat(9)}</div></div>
+ ${videoStage('p', q.doctor_name || h.name, `<div class="bigav">${DOC_AV}</div><div style="color:#b9c7f3;font-size:14px;margin-top:-6px">${esc(h.specialty)} · ${crmTxt(h)}</div><div class="wave">${'<i></i>'.repeat(9)}</div>`)}
  <div class="ctrls"><button data-a="ctl" data-v="mic" class="${ui.p.mic === false ? 'off' : ''}">${I(ui.p.mic === false ? 'mic-off' : 'mic')}</button><button data-a="ctl" data-v="cam" class="${ui.p.cam === false ? 'off' : ''}">${I(ui.p.cam === false ? 'cam-off' : 'video')}</button><button data-a="ctl" data-v="chat">${I('chat')}</button><button class="end" data-a="call-end" aria-label="Encerrar">${I('end')}</button></div></div>`;
 }
 function sPSummary() {
@@ -308,10 +310,16 @@ function sPDoc() {
  <button class="btn ghost" data-a="toast" data-v="Documento compartilhado (simulado)">${I('send')}Compartilhar</button></div></div>`;
 }
 function sPPerfil() {
-  const P = planBy(planCode()), s = mainSub();
+  const P = planBy(planCode()), s = mainSub(), acc = myAccount();
   const perm = 'Notification' in window ? Notification.permission : 'indisponível';
   return `<div class="body"><div class="pad" style="padding-top:6px"><h2>Perfil</h2>
- <div class="card row" style="margin-top:16px"><div class="av ini" style="width:56px;height:56px;font-size:20px">${esc(me().name.split(' ').map(x => x[0]).slice(0, 2).join(''))}</div><div><h3 style="font-size:18px">${esc(me().name)}</h3><div class="muted sm">marina@exemplo.com</div></div></div>
+ <div class="card row" style="margin-top:16px"><div class="av ini" style="width:56px;height:56px;font-size:20px">${esc(me().name.split(' ').map(x => x[0]).slice(0, 2).join(''))}</div><div><h3 style="font-size:18px">${esc(me().name)}</h3><div class="muted sm">${acc ? esc(acc.email || acc.phone || '') : 'marina@exemplo.com'}</div></div></div>
+ ${acc ? `<div class="card sm" style="margin-top:12px;line-height:1.6"><div class="muted xs">MEU CADASTRO</div>
+  <div>CPF ${esc(acc.cpf_masked || '')} · nascimento ${acc.birth_date ? esc(String(acc.birth_date).split('-').reverse().join('/')) : ''}</div>
+  <div>Celular ${esc(acc.phone || '')} ${acc.verified_at ? '<span class="chip g" style="padding:2px 8px">verificado</span>' : ''}</div>
+  <div>${esc([acc.street, acc.number].filter(Boolean).join(', '))}${acc.complement ? ' — ' + esc(acc.complement) : ''}</div>
+  <div>${esc([acc.district, acc.city].filter(Boolean).join(', '))}${acc.uf ? '/' + esc(acc.uf) : ''} · CEP ${esc(acc.cep || '')}</div>
+  <div class="muted xs" style="margin-top:4px">Aceites: termos, privacidade e telemedicina${acc.consents && acc.consents.ia ? ', assistente virtual' : ''}${acc.consents && acc.consents.wpp ? ', WhatsApp' : ''}</div></div>` : ''}
  <div class="hero" style="margin-top:14px"><div style="font-size:12px;opacity:.8">SEU PLANO</div><div style="font-size:26px;font-weight:700;letter-spacing:-.8px;margin-top:4px">${esc(P.name)}</div><div style="opacity:.85;font-size:14px;margin-top:2px">${money(P.price)} /mês · próxima cobrança ${s && s.next_charge_at ? ddmm(s.next_charge_at) : 'em 30 dias'}</div></div>
  <div class="col" style="margin-top:14px;gap:10px">
   <button class="btn ghost" data-a="p-go-plans">Alterar plano</button>
@@ -341,6 +349,7 @@ function sPVideo() {
 /* ---------- folhas (sheets) e alarme ---------- */
 function pSheet() {
   const s = ui.p.sheet; if (!s) return '';
+  if (s.startsWith('terms-')) return termsSheet(s.slice(6));
   if (s === 'dep') return `<div class="sheet-bg" data-a="sheet-bg"><div class="sheet"><div class="grab"></div><h2>Novo dependente</h2>
  <div class="col" style="margin-top:14px"><input class="field" id="depn" placeholder="Nome"><input class="field" id="depa" placeholder="Idade" inputmode="numeric"><button class="btn" data-a="save-dep">Adicionar</button></div></div></div>`;
   if (s === 'health') return `<div class="sheet-bg" data-a="sheet-bg"><div class="sheet"><div class="grab"></div><h2>Diário de saúde</h2>
@@ -360,12 +369,16 @@ function pSheet() {
 
 function viewP() {
   const p = ui.p; let inner;
-  if (!planCode() && !['welcome', 'plans', 'pay'].includes(p.s)) p.s = 'welcome';
+  if (!planCode() && !['welcome', 'signup', 'verify', 'consent', 'plans', 'pay'].includes(p.s)) p.s = 'welcome';
   if (planCode() && p.s === 'welcome') p.s = 'home';
   if (p.s === 'calling') { const q = myQ(); if (q && q.status === 'em_consulta') p.s = 'call'; else if (q && q.status === 'finalizada') p.s = 'summary'; else if (!q || q.status === 'cancelada') p.s = 'home'; }
   if (p.s === 'call') { const q = myQ(); if (q && q.status === 'finalizada') p.s = 'summary'; }
+  if (p.s === 'calling') { const q = myQ(); if (q && p.autoQ !== q.id) { p.autoQ = q.id; p.autoAt = Date.now() + (docAvail() ? 40000 : 60000); } }
   switch (p.s) {
     case 'welcome': inner = sPWelcome(); break;
+    case 'signup': inner = sPSignup(); break;
+    case 'verify': inner = sPVerify(); break;
+    case 'consent': inner = sPConsent(); break;
     case 'plans': inner = sPPlans(); break;
     case 'pay': inner = sPPay(); break;
     case 'home': inner = p.tab === 'agenda' ? sPAgenda() : p.tab === 'docs' ? sPDocs() : p.tab === 'perfil' ? sPPerfil() : p.tab === 'meds' ? sPMeds() : sPHome(); break;
@@ -387,6 +400,6 @@ function viewP() {
     default: inner = sPHome();
   }
   clearTimeout(timers.accept);
-  if (p.s === 'calling') { const q = myQ(); if (q && q.status === 'aguardando') timers.accept = setTimeout(() => acceptQ(q.id, 'auto'), docAvail() ? 7000 : 14000); }
+  if (p.s === 'calling') { const q = myQ(); if (q && q.status === 'aguardando') timers.accept = setTimeout(() => acceptQ(q.id, 'auto'), Math.max(0, p.autoAt - Date.now())); }
   return phone(inner, toastHtml('p') + pSheet());
 }

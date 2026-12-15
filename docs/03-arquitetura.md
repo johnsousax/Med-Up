@@ -1,13 +1,13 @@
 # 03 · Arquitetura
 
-## Protótipo atual (v0.2)
+## Protótipo atual (v0.3)
 
 ```
 Navegador (PWA)                      Supabase do Katalogu (provisório)
 ┌──────────────────────────┐         ┌───────────────────────────────────┐
 │ app/index.html           │  HTTPS  │ medup_state(chave, rev)  → leitura │
 │ js/main.js  render/ações ├────────►│ medup_save(chave, tabela, linha)   │
-│ js/base.js  put/pull     │◄────────┤ 19 tabelas medup_* com RLS fechado │
+│ js/base.js  put/pull     │◄────────┤ 21 tabelas medup_* com RLS fechado │
 │ cache local (localStorage)│        └───────────────────────────────────┘
 └──────────────────────────┘
 ```
@@ -18,6 +18,8 @@ Navegador (PWA)                      Supabase do Katalogu (provisório)
 - **Ambiente de demonstração:** cada aparelho cria uma chave (UUID) guardada no navegador. O link com `?w=CHAVE` abre o mesmo ambiente em outro aparelho. "Reiniciar demonstração" cria outra chave.
 - **Tempo real:** paciente e médico veem as mudanças do outro em até 3 s. Avisos entre aparelhos (toasts) usam o campo `notif` do ambiente.
 - **Alarme de remédio:** verificação a cada 15 s. Toca som (Web Audio), abre a folha "Hora do remédio" e, se autorizado, mostra notificação do navegador.
+- **Videochamada:** WebRTC ponto a ponto entre os aparelhos; oferta e resposta passam pela tabela `medup_rtc`. Durante a chamada o app lê o banco a cada 1 s e `rtcTick()` liga as pontas. O `render()` preserva os elementos `<video>` para a imagem não piscar.
+- **Leitura atrasada:** se houve gravação local enquanto uma leitura estava a caminho, a leitura é descartada e repetida (contador `NET.wseq`).
 - **Service worker:** guarda só os arquivos do site. O banco nunca é cacheado.
 
 ### Arquivos
@@ -29,6 +31,8 @@ Navegador (PWA)                      Supabase do Katalogu (provisório)
 | `js/patient.js` | Telas do paciente e folhas (dependente, diário, cancelamento, alarme) |
 | `js/doctor.js` | Telas do médico e agenda (dia, semana, horários, plantões) |
 | `js/admin.js` | Painel de gestão (visão geral, escala, médicos, vídeo do dia) |
+| `js/signup.js` | Cadastro do paciente: máscaras, CPF, CEP (ViaCEP), código SMS simulado, aceites, `signupAct()` |
+| `js/video.js` | Videochamada WebRTC: câmera, oferta/resposta, `rtcTick()`, status e controles |
 | `js/main.js` | Estado da tela `ui`, `render`, sincronização, alarme e `act()` com todas as ações |
 
 ## Arquitetura final (para o lançamento)

@@ -39,6 +39,8 @@
 | `medup_ai_messages` | Conversa com o assistente | `role`, `text`, `payload` (botões de ação) |
 | `medup_videos` | Fila do vídeo do dia | `title`, `theme`, `status`, `publish_date`, `video_url`, `reviewer`, `deleted_at` |
 | `medup_activity` | Linha do tempo da operação | `txt` |
+| `medup_accounts` | Cadastro do titular (v0.3) | `patient_id`, `cpf_masked` (só `***.***.XXX-YY`, o banco recusa CPF completo), `birth_date`, `phone`, `email`, `cep`, endereço, `consents` (versão, data e cada aceite), `verified_at`, `deleted_at` |
+| `medup_rtc` | Sinalização da videochamada (v0.3) | `queue_id`, `offer`, `answer` (SDP em JSON, até 18 mil caracteres). `medup_state` devolve só as das últimas 3 h |
 
 Tipos de consulta e duração: teleconsulta 20 min, retorno 15, especialista 30, visita 60.
 

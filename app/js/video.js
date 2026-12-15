@@ -1,0 +1,139 @@
+/* MedUp — videochamada de teste (WebRTC ponto a ponto).
+   Sinalização: o médico grava a oferta (SDP) em medup_rtc e o paciente grava a resposta,
+   pelo mesmo medup_save do resto do app. Áudio e vídeo vão direto entre os aparelhos.
+   Na versão real isso é trocado por um provedor de vídeo (Daily, LiveKit ou Agora), que
+   inclui servidor de retransmissão (TURN) para redes que bloqueiam a conexão direta. */
+'use strict';
+
+const RTC = { p: null, d: null };
+const MEDIA = { p: null, d: null };
+const rtcRow = qid => (D && D.rtc ? D.rtc.find(r => r.queue_id === qid) : null);
+const rtcSupported = () => !!(window.RTCPeerConnection && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+function iceServers() {
+  return [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }].concat(MEDUP_CONFIG.turn ? [MEDUP_CONFIG.turn] : []);
+}
+async function getMedia(side) {
+  const m = MEDIA[side];
+  if (m && m.getTracks().some(t => t.readyState === 'live')) return m;
+  let s;
+  try { s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch (e) { s = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  MEDIA[side] = s; applyMute(side); return s;
+}
+function applyMute(side) {
+  const s = MEDIA[side], st = ui[side]; if (!s) return;
+  s.getAudioTracks().forEach(t => { t.enabled = st.mic !== false; });
+  s.getVideoTracks().forEach(t => { t.enabled = st.cam !== false; });
+}
+function waitIce(pc) {
+  return new Promise(res => {
+    if (pc.iceGatheringState === 'complete') return res();
+    const f = () => { if (pc.iceGatheringState === 'complete') { pc.removeEventListener('icegatheringstatechange', f); res(); } };
+    pc.addEventListener('icegatheringstatechange', f); setTimeout(res, 3000);
+  });
+}
+function newSession(side, qid) {
+  const s = { side, qid, pc: new RTCPeerConnection({ iceServers: iceServers() }), remote: new MediaStream(), state: 'preparando', err: null, n: null, applied: false };
+  s.pc.ontrack = e => { if (!s.remote.getTracks().includes(e.track)) s.remote.addTrack(e.track); attachVideos(); };
+  s.pc.onconnectionstatechange = () => { s.state = s.pc.connectionState; if (s.state === 'failed') s.err = 'O vídeo não conectou nesta rede. Toque em Reconectar ou teste no mesmo Wi-Fi.'; if (s.state === 'connected') s.err = null; rtcStatusPaint(); attachVideos(); };
+  RTC[side] = s; return s;
+}
+function rtcStop(side, keepMedia) {
+  const s = RTC[side];
+  if (s) { try { s.pc.close(); } catch (e) {} RTC[side] = null; }
+  if (!keepMedia && MEDIA[side]) { MEDIA[side].getTracks().forEach(t => t.stop()); MEDIA[side] = null; }
+}
+/* médico: cria a oferta */
+async function rtcStartDoctor(qid) {
+  if (!rtcSupported()) return;
+  rtcStop('d', true);
+  const s = newSession('d', qid);
+  let media = null;
+  try { media = await getMedia('d'); } catch (e) { s.err = 'Câmera e microfone bloqueados. Libere nas permissões do navegador.'; }
+  if (RTC.d !== s) return;
+  if (media) media.getTracks().forEach(t => s.pc.addTrack(t, media));
+  else { s.pc.addTransceiver('video', { direction: 'recvonly' }); s.pc.addTransceiver('audio', { direction: 'recvonly' }); }
+  await s.pc.setLocalDescription(await s.pc.createOffer());
+  await waitIce(s.pc);
+  if (RTC.d !== s) return;
+  s.n = newId(); s.state = 'aguardando o paciente';
+  put('medup_rtc', { id: qid, queue_id: qid, offer: JSON.stringify({ n: s.n, sdp: s.pc.localDescription }), answer: null });
+  attachVideos(); rtcStatusPaint();
+}
+/* paciente: responde à oferta */
+async function rtcAnswer(qid, row) {
+  let o; try { o = JSON.parse(row.offer); } catch (e) { return; }
+  const cur = RTC.p;
+  if (cur && (cur.n === o.n || cur.busy)) return;
+  rtcStop('p', true);
+  const s = newSession('p', qid); s.n = o.n; s.busy = true;
+  let media = null;
+  try { media = await getMedia('p'); } catch (e) { s.err = 'Câmera e microfone bloqueados. Libere nas permissões do navegador.'; }
+  if (RTC.p !== s) return;
+  try {
+    await s.pc.setRemoteDescription(o.sdp);
+    if (media) media.getTracks().forEach(t => s.pc.addTrack(t, media));
+    await s.pc.setLocalDescription(await s.pc.createAnswer());
+    await waitIce(s.pc);
+  } catch (e) { console.warn('MedUp vídeo:', e); s.err = 'Não foi possível iniciar o vídeo.'; s.busy = false; rtcStatusPaint(); return; }
+  if (RTC.p !== s) return;
+  put('medup_rtc', { id: row.id, answer: JSON.stringify({ n: o.n, sdp: s.pc.localDescription }) });
+  s.busy = false; s.state = 'conectando'; attachVideos(); rtcStatusPaint();
+}
+/* roda a cada segundo: liga as pontas conforme o banco */
+async function rtcTick() {
+  if (!D || !rtcSupported()) return;
+  const sd = RTC.d;
+  if (sd) {
+    const q = D.queue.find(x => x.id === sd.qid);
+    if (!q || ['finalizada', 'cancelada'].includes(q.status)) rtcStop('d');
+    else if (!sd.applied && sd.pc.signalingState === 'have-local-offer') {
+      const row = rtcRow(q.id);
+      if (row && row.answer) { try { const a = JSON.parse(row.answer); if (a.n === sd.n) { sd.applied = true; await sd.pc.setRemoteDescription(a.sdp); sd.state = 'conectando'; rtcStatusPaint(); } } catch (e) { console.warn('MedUp vídeo:', e); } }
+    }
+  }
+  else if (MEDIA.d && ui.d.s !== 'call') rtcStop('d');
+  const q = ui.p.curQ && D.queue.find(x => x.id === ui.p.curQ);
+  if (q && q.status === 'em_consulta') { const row = rtcRow(q.id); if (row && row.offer) rtcAnswer(q.id, row); }
+  else if ((!q || ['finalizada', 'cancelada'].includes(q.status)) && (RTC.p || MEDIA.p)) rtcStop('p');
+}
+const RTC_TXT = { preparando: 'Preparando câmera…', 'aguardando o paciente': 'Aguardando o paciente entrar…', new: 'Conectando vídeo…', conectando: 'Conectando vídeo…', connecting: 'Conectando vídeo…', connected: 'Vídeo conectado', disconnected: 'Conexão instável…', failed: 'Vídeo não conectou', closed: 'Chamada encerrada' };
+function rtcStatusText(side) {
+  const s = RTC[side];
+  if (!rtcSupported()) return 'Este navegador não faz videochamada';
+  if (!s) {
+    if (side === 'p') { const q = typeof myQ === 'function' ? myQ() : null; return q && q.auto ? 'Atendimento simulado, sem vídeo do médico' : 'Aguardando o médico abrir o vídeo…'; }
+    return 'Vídeo desligado';
+  }
+  return s.err || RTC_TXT[s.state] || 'Conectando vídeo…';
+}
+function rtcStatusPaint() {
+  ['p', 'd'].forEach(side => document.querySelectorAll('.rtcst[data-side="' + side + '"]').forEach(e => {
+    const s = RTC[side]; e.textContent = rtcStatusText(side); e.classList.toggle('ok', !!(s && s.state === 'connected')); e.classList.toggle('bad', !!(s && s.err));
+  }));
+}
+function attachVideos() {
+  ['p', 'd'].forEach(side => {
+    const s = RTC[side], rv = document.getElementById('rv-' + side), lv = document.getElementById('lv-' + side);
+    if (rv) {
+      const want = s && s.remote.getTracks().length ? s.remote : null;
+      if (rv.srcObject !== want) rv.srcObject = want;
+      if (want && rv.paused) rv.play().catch(() => { const b = document.getElementById('tap-' + side); if (b) b.hidden = false; });
+      rv.classList.toggle('on', !!(want && s.state === 'connected' && s.remote.getVideoTracks().some(t => t.readyState === 'live')));
+    }
+    if (lv) {
+      const m = MEDIA[side];
+      if (lv.srcObject !== m) lv.srcObject = m;
+      if (m && lv.paused) lv.play().catch(() => {});
+      lv.classList.toggle('on', !!(m && m.getVideoTracks().some(t => t.enabled && t.readyState === 'live')));
+    }
+  });
+  rtcStatusPaint();
+}
+function videoStage(side, name, avatarHtml) {
+  return `<div class="vstage"><div class="vfall">${avatarHtml}<div class="vname">${esc(name)}</div></div>
+  <video id="rv-${side}" class="rv" autoplay playsinline></video>
+  <div class="lvph">${MEDIA[side] ? 'Câmera desligada' : 'Você'}</div><video id="lv-${side}" class="lv" autoplay playsinline muted></video>
+  <button class="tapsound" id="tap-${side}" data-a="rtc-play" data-v="${side}" hidden>Toque para ativar o som</button>
+  <div class="rtcst" data-side="${side}">${esc(rtcStatusText(side))}</div></div>`;
+}

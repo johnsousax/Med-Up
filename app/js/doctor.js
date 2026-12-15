@@ -45,13 +45,14 @@ function patientPanel(name) {
 function sDCall() {
   const q = D.queue.find(x => x.id === ui.d.callId); if (!q) return sDHome();
   const iss = D.documents.filter(d => d.queue_id === q.id);
-  return `<div class="call"><div class="stat"><span class="row" style="gap:8px"><span class="live"></span>${esc(q.patient_name)}</span><span class="mono" data-since="${Date.parse(q.started_at || q.created_at)}">00:00</span></div>
- <div class="big" style="gap:10px;padding-top:6px"><div class="bigav" style="width:96px;height:96px;background:linear-gradient(160deg,#394a7a,#222c4a);display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:700">${esc(q.patient_name[0])}</div><div style="text-align:center"><h2 style="font-size:21px">${esc(q.patient_name)}</h2><div style="color:#b9c7f3;font-size:14px;margin-top:4px">${esc(q.symptom)} · ${esc(q.since_label)}</div></div></div>
+  return `<div class="call dc"><div class="stat"><span class="row" style="gap:8px"><span class="live"></span>${esc(q.patient_name)}</span><span class="mono" data-since="${Date.parse(q.started_at || q.created_at)}">00:00</span></div>
+ ${videoStage('d', q.patient_name, `<div class="bigav" style="width:84px;height:84px;background:linear-gradient(160deg,#394a7a,#222c4a);display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:700">${esc(q.patient_name[0])}</div>`)}
+ <div style="text-align:center;padding:0 16px 10px;color:#b9c7f3;font-size:14px">${esc(q.symptom)} · ${esc(q.since_label)}</div>
  ${patientPanel(q.patient_name)}
  <div class="notes"><div class="xs" style="color:#a8b6e4;margin-bottom:4px">PRONTUÁRIO (QUEIXA, EXAME, CONDUTA)</div><textarea id="dnotes" placeholder="Anamnese, conduta…">${esc(q.notes || '')}</textarea></div>
  <div class="row" style="padding:0 16px 12px;gap:10px"><button class="btn sm2 glass" data-a="d-sheet" data-v="receita">${I('pill')}Receita</button><button class="btn sm2 glass" data-a="d-sheet" data-v="atestado">${I('doc')}Atestado</button></div>
  ${iss.length ? `<div style="padding:0 16px 8px;color:#9fe3c6;font-size:13px">${iss.map(d => '✓ ' + esc(d.type) + ' emitido').join(' · ')}</div>` : ''}
- <div class="ctrls"><button data-a="ctl" data-v="mic">${I('mic')}</button><button data-a="ctl" data-v="cam">${I('video')}</button><button class="end" data-a="d-end" aria-label="Encerrar">${I('end')}</button></div></div>`;
+ <div class="ctrls"><button data-a="ctl" data-v="mic" class="${ui.d.mic === false ? 'off' : ''}" aria-label="Microfone">${I(ui.d.mic === false ? 'mic-off' : 'mic')}</button><button data-a="ctl" data-v="cam" class="${ui.d.cam === false ? 'off' : ''}" aria-label="Câmera">${I(ui.d.cam === false ? 'cam-off' : 'video')}</button><button data-a="rtc-retry" aria-label="Reconectar vídeo">${I('phone')}</button><button class="end" data-a="d-end" aria-label="Encerrar">${I('end')}</button></div></div>`;
 }
 
 /* ---------- agenda do médico ---------- */

@@ -4,12 +4,13 @@ Legenda: ✅ pronto no protótipo · 🟡 parcial/simulado · ⏳ falta
 
 ## Por módulo
 
-| Módulo | Protótipo v0.2 | Para a versão real |
+| Módulo | Protótipo v0.3 | Para a versão real |
 |---|---|---|
-| Banco de dados | ✅ 19 tabelas, RLS fechado, funções com chave, exclusão lógica | Projeto próprio em São Paulo, Auth e RLS por usuário |
+| Banco de dados | ✅ 21 tabelas, RLS fechado, funções com chave, exclusão lógica | Projeto próprio em São Paulo, Auth e RLS por usuário |
 | Sincronização entre aparelhos | ✅ a cada 3 s, fila offline | Supabase Realtime |
 | Assinatura e pagamento | 🟡 fluxo completo, cobrança simulada | Asaas: cartão, Pix Automático, boleto, webhooks, nota fiscal, inadimplência |
-| Plantão 24h | 🟡 triagem, fila, aceite, chamada simulada, resumo, avaliação | SDK de vídeo, chat, envio de foto |
+| Cadastro | 🟡 dados, CPF validado e mascarado, CEP, SMS simulado, aceites com versão | SMS real, login, contato de emergência, ficha de saúde |
+| Plantão 24h | 🟡 triagem, fila, aceite, **videochamada real ponto a ponto**, resumo, avaliação | Servidor TURN ou provedor de vídeo, chat, envio de foto |
 | Prontuário | 🟡 notas por atendimento, histórico | SOAP, CID-10, anexos, assinatura, guarda de 20 anos |
 | Receita e atestado | 🟡 emitidos no app (sem validade) | Plataforma de prescrição ICP-Brasil, SNCR para controlados |
 | Agenda do médico | ✅ 11 de 16 funções (ver `07-agenda-medico.md`) | Lista de espera, lembretes WhatsApp, feriados, Google Agenda, relatório |

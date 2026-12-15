@@ -1,0 +1,105 @@
+# Cadastro simulado + videochamada real entre dois navegadores (câmera falsa do Chromium).
+# Uso: python3 tests/cadastro_video.py LARGURA ALTURA TAG   (app servido em http://localhost:8790)
+import sys, os, json, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import mock_banco as mock
+from playwright.sync_api import sync_playwright
+W, H = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (1400, 900)
+tag = sys.argv[3] if len(sys.argv) > 3 else 'd'
+WS = '22222222-3333-4444-8555-666666666666'
+errs = []
+def shot(pg, n): pg.screenshot(path=f'/tmp/cv_{tag}_{n}.png')
+def viacep(route):
+    cep = route.request.url.split('/ws/')[1].split('/')[0]
+    body = {'erro': 'true'} if cep == '00000000' else {'cep': cep[:5] + '-' + cep[5:], 'logradouro': 'Rua Grande', 'bairro': 'Centro', 'localidade': 'São Luís', 'uf': 'MA'}
+    route.fulfill(status=200, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'}, body=json.dumps(body))
+def wait_for(pg, js, t=20):
+    end = time.time() + t
+    while time.time() < end:
+        if pg.evaluate(js): return True
+        pg.wait_for_timeout(250)
+    return False
+with sync_playwright() as p:
+    exe = '/opt/pw-browsers/chromium' if os.path.exists('/opt/pw-browsers/chromium') else None
+    b = p.chromium.launch(executable_path=exe, args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'])
+    def ctx_new():
+        c = b.new_context(viewport={'width': W, 'height': H}, timezone_id='America/Sao_Paulo', permissions=['camera', 'microphone'])
+        c.route('**/fonts.googleapis.com/**', lambda r: r.abort()); c.route('**/fonts.gstatic.com/**', lambda r: r.abort())
+        c.route('https://xrejrjdlsvlnjrravlxd.supabase.co/rest/v1/rpc/*', mock.handle)
+        c.route('https://viacep.com.br/ws/**', viacep)
+        return c
+    cp, cd = ctx_new(), ctx_new()
+    pp = cp.new_page(); pd = cd.new_page()
+    for pg, n in ((pp, 'P'), (pd, 'D')):
+        pg.on('pageerror', lambda e, n=n: errs.append(n + ' PAGE ' + str(e)))
+        pg.on('console', lambda m, n=n: errs.append(n + ' CONSOLE ' + m.text) if m.type == 'error' else None)
+    pp.goto(f'http://localhost:8790/?w={WS}'); pp.wait_for_timeout(1200)
+    # ---- cadastro ----
+    pp.click('[data-a="p-go"][data-s="signup"]'); pp.wait_for_timeout(200); shot(pp, '01signup')
+    pp.click('[data-a="su-next"]'); pp.wait_for_timeout(200)
+    assert pp.locator('.ferr').count() >= 5, 'validação não apareceu'
+    pp.fill('#su-name', 'Ana Paula Souza')
+    pp.type('#su-cpf', '52998224726')                      # dígito errado
+    pp.fill('#su-birth', '1990-05-10')
+    pp.type('#su-phone', '98988887777')
+    pp.fill('#su-email', 'ana@exemplo.com')
+    pp.type('#su-cep', '65010000'); pp.wait_for_timeout(500)
+    assert pp.input_value('#su-street') == 'Rua Grande' and pp.input_value('#su-city') == 'São Luís', 'CEP não preencheu'
+    assert pp.input_value('#su-cpf') == '529.982.247-26' and pp.input_value('#su-phone') == '(98) 98888-7777', (pp.input_value('#su-cpf'), pp.input_value('#su-phone'))
+    pp.fill('#su-num', '45'); pp.fill('#su-comp', 'Apto 3')
+    pp.click('[data-a="su-next"]'); pp.wait_for_timeout(200)
+    assert 'CPF inválido' in pp.inner_text('#stage'), 'CPF errado passou'
+    pp.fill('#su-cpf', ''); pp.type('#su-cpf', '52998224725')
+    shot(pp, '02signup_ok')
+    pp.click('[data-a="su-next"]'); pp.wait_for_timeout(250); shot(pp, '03verify')
+    code = pp.inner_text('.card b.mono')
+    pp.fill('#su-codeIn', '000000'); pp.click('[data-a="su-verify"]'); pp.wait_for_timeout(150)
+    assert 'Código incorreto' in pp.inner_text('#stage')
+    pp.fill('#su-codeIn', code); pp.click('[data-a="su-verify"]'); pp.wait_for_timeout(200); shot(pp, '04consent')
+    assert pp.locator('[data-a="su-finish"]').is_disabled()
+    pp.click('[data-a="sheet"][data-v="terms-termos"]'); pp.wait_for_timeout(150)
+    assert 'não é plano de saúde' in pp.inner_text('#stage').replace('Não', 'não'); pp.click('[data-a="sheet-close"]'); pp.wait_for_timeout(150)
+    for k in ['termos', 'priv', 'tele', 'ia']: pp.check(f'#su-c-{k}')
+    assert not pp.locator('[data-a="su-finish"]').is_disabled()
+    pp.click('[data-a="su-finish"]'); pp.wait_for_timeout(300); shot(pp, '05plans')
+    pp.click('[data-a="pickplan"][data-v="essencial"]'); pp.click('[data-a="plan-next"]'); pp.wait_for_timeout(200)
+    pp.click('[data-a="pay"]'); pp.wait_for_timeout(1800); shot(pp, '06home')
+    assert 'Ana' in pp.inner_text('#stage'), 'nome novo não aparece na home'
+    pp.click('[data-a="p-tab"][data-v="perfil"]'); pp.wait_for_timeout(200); shot(pp, '07perfil')
+    t = pp.inner_text('#stage'); assert '***.***.247-25' in t and 'Rua Grande, 45' in t and 'verificado' in t, t[:400]
+    pp.wait_for_timeout(1500)
+    st = mock.DB[WS]
+    acc = st['accounts'][-1]
+    assert acc['cpf_masked'] == '***.***.247-25' and '52998224725' not in json.dumps(st), 'CPF completo foi para o banco'
+    assert acc['consents']['termos'] and acc['consents']['ia'] and not acc['consents']['wpp'], acc['consents']
+    assert [x['name'] for x in st['patients'] if x.get('relation') == 'titular'] == ['Ana Paula Souza']
+    # ---- videochamada ----
+    pd.goto(f'http://localhost:8790/?w={WS}&v=medico'); pd.wait_for_timeout(1500)
+    pp.click('[data-a="p-tab"][data-v="home"]'); pp.click('[data-a="sos"]'); pp.wait_for_timeout(150)
+    pp.click('[data-a="tri"][data-k="sym"][data-v="Febre"]'); pp.click('[data-a="tri-send"]'); pp.wait_for_timeout(800); shot(pp, '08calling')
+    assert 'Teste de vídeo de verdade' in pp.inner_text('#stage')
+    assert wait_for(pd, "!!document.querySelector('[data-a=\"d-accept\"]')", 10), 'médico não viu a fila'
+    shot(pd, '09doc_queue')
+    pd.locator('[data-a="d-accept"]').first.click()
+    ok_d = wait_for(pd, "(()=>{const v=document.getElementById('rv-d');return !!(v&&v.videoWidth>0&&RTC.d&&RTC.d.state==='connected')})()", 30)
+    ok_p = wait_for(pp, "(()=>{const v=document.getElementById('rv-p');return !!(v&&v.videoWidth>0&&RTC.p&&RTC.p.state==='connected')})()", 15)
+    pd.wait_for_timeout(1200); shot(pd, '10doc_call'); shot(pp, '11pat_call')
+    print('estado', pd.evaluate("RTC.d&&RTC.d.state"), pp.evaluate("RTC.p&&RTC.p.state"), 'vídeo', pd.evaluate("(document.getElementById('rv-d')||{}).videoWidth"), pp.evaluate("(document.getElementById('rv-p')||{}).videoWidth"))
+    print('status', pd.inner_text('.rtcst'), '|', pp.inner_text('.rtcst'))
+    assert ok_d and ok_p, 'vídeo não conectou'
+    # vídeo sobrevive a novas renderizações (receita emitida no meio da chamada)
+    pd.click('[data-a="d-sheet"][data-v="receita"]'); pd.wait_for_timeout(150); pd.click('[data-a="d-issue"]'); pd.wait_for_timeout(2500)
+    assert pp.evaluate("(()=>{const v=document.getElementById('rv-p');return !!(v&&!v.paused&&v.videoWidth>0)})()"), 'vídeo do paciente parou após renderizar'
+    pp.click('[data-a="ctl"][data-v="mic"]'); pp.wait_for_timeout(150)
+    assert pp.evaluate("MEDIA.p.getAudioTracks().every(t=>!t.enabled)"), 'mudo não funcionou'
+    rt = mock.DB[WS]['rtc'][-1]; assert rt['offer'] and rt['answer'], 'sinalização não gravou'
+    print('tamanho oferta/resposta', len(rt['offer']), len(rt['answer']))
+    pd.click('[data-a="d-end"]'); pd.wait_for_timeout(2500); shot(pp, '12summary')
+    assert 'Consulta finalizada' in pp.inner_text('#stage')
+    assert pp.evaluate("!RTC.p && !MEDIA.p") and pd.evaluate("!RTC.d && !MEDIA.d"), 'câmera continuou ligada'
+    print('scrollW', pp.evaluate('document.documentElement.scrollWidth'), W)
+    b.close()
+bad = [e for e in errs if 'fonts.g' not in e and 'ERR_FAILED' not in e]
+print('ERRS', bad[:10])
+assert not bad, bad
+print('OK cadastro + vídeo')
