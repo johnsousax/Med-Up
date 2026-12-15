@@ -270,3 +270,4 @@ tr.today td{background:#F3F6FF}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:820px){.field{font-size:16px}}
 .sendb{height:50px;display:grid;place-items:center;border-radius:16px}
+.opt .i{width:15px;height:15px;margin:-2px 4px -2px -2px;vertical-align:-2px}

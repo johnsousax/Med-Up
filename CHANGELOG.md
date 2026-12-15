@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## v0.2.1 — 15/12/2026
+- Plantão 24h: agora dá para marcar **vários sintomas** de uma vez (antes só um), com 11 opções e campo de texto em "Outro".
+- Quem vai ser atendido mostra "(você)" e a idade dos dependentes.
+- Teste automático cobre a triagem com vários sintomas.
+
 ## v0.2.0 — 14/12/2026 · Protótipo funcional
 - Banco de dados real (Supabase do Katalogu, tabelas `medup_*`), com RLS fechado e acesso só por funções com chave do ambiente.
 - Sincronização entre aparelhos a cada 3 s, cache local e fila de envio quando a internet cai.

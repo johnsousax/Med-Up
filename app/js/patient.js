@@ -146,15 +146,19 @@ function sPMedForm() {
 }
 
 /* ---------- plantão ---------- */
+const TRI_SYMS = ['Febre', 'Dor de cabeça', 'Dor de garganta', 'Tosse', 'Coriza ou nariz entupido', 'Dor no corpo', 'Náusea ou vômito', 'Diarreia', 'Dor abdominal', 'Alergia ou coceira', 'Outro'];
+const triSymptom = t => (t.syms || []).filter(x => x !== 'Outro').concat((t.syms || []).includes('Outro') && t.other && t.other.trim() ? [t.other.trim().slice(0, 120)] : []).join(', ');
 function sPTriage() {
-  const t = ui.p.tri, syms = ['Febre', 'Dor de cabeça', 'Dor de garganta', 'Tosse', 'Dor abdominal', 'Outro'];
-  const who = familyNames();
+  const t = ui.p.tri, m = me(), fam = [{ n: m.name, l: firstName(m.name) + ' (você)' }].concat(deps().map(d => ({ n: d.name, l: d.name + (d.age != null ? ' (' + d.age + (d.age === 1 ? ' ano)' : ' anos)') : '') })));
+  const sel = t.syms || [], other = sel.includes('Outro'), ok = !!triSymptom(t);
   return `<div class="body"><div style="padding-top:6px">${pBar('Plantão 24h')}</div><div class="pad col" style="gap:18px;padding-top:0">
  <div class="card" style="background:#FFF1DA;border:0;display:flex;gap:10px;align-items:flex-start;color:#7a4a05">${I('alert')}<div class="sm" style="line-height:1.45">Falta de ar intensa, dor forte no peito, desmaio ou sinais de AVC: ligue <b>192 (SAMU)</b> agora.</div></div>
- <div><h3>Quem vai ser atendido?</h3><div class="opts" style="margin-top:10px">${who.map(w => `<button class="opt ${((t.who || who[0]) === w) ? 'on' : ''}" data-a="tri" data-k="who" data-v="${esc(w)}">${esc(w)}</button>`).join('')}</div></div>
- <div><h3>O que está sentindo?</h3><div class="opts" style="margin-top:10px">${syms.map(s => `<button class="opt ${t.sym === s ? 'on' : ''}" data-a="tri" data-k="sym" data-v="${s}">${s}</button>`).join('')}</div></div>
- <div><h3>Desde quando?</h3><div class="opts" style="margin-top:10px">${['Hoje', '1 a 2 dias', '3 dias ou mais'].map(s => `<button class="opt ${t.since === s ? 'on' : ''}" data-a="tri" data-k="since" data-v="${s}">${s}</button>`).join('')}</div></div>
- <button class="btn" data-a="tri-send" ${t.sym ? '' : 'disabled'}>${I('video')}Chamar o médico</button>
+ <div><h3>Quem vai ser atendido?</h3><div class="opts" style="margin-top:10px">${fam.map(f => `<button class="opt ${((t.who || m.name) === f.n) ? 'on' : ''}" data-a="tri" data-k="who" data-v="${esc(f.n)}">${esc(f.l)}</button>`).join('')}</div></div>
+ <div><h3>O que está sentindo?</h3><div class="muted xs" style="margin-top:4px">Pode marcar mais de um.</div>
+  <div class="opts" style="margin-top:10px">${TRI_SYMS.map(s2 => `<button class="opt ${sel.includes(s2) ? 'on' : ''}" data-a="tri" data-k="sym" data-v="${s2}" aria-pressed="${sel.includes(s2)}">${sel.includes(s2) ? I('check') : ''}${s2}</button>`).join('')}</div>
+  ${other ? `<input class="field" id="tri-other" style="margin-top:10px" maxlength="120" placeholder="Descreva o que está sentindo" value="${esc(t.other || '')}">` : ''}</div>
+ <div><h3>Desde quando?</h3><div class="opts" style="margin-top:10px">${['Hoje', '1 a 2 dias', '3 dias ou mais'].map(s2 => `<button class="opt ${t.since === s2 ? 'on' : ''}" data-a="tri" data-k="since" data-v="${s2}">${s2}</button>`).join('')}</div></div>
+ <button class="btn" data-a="tri-send" ${ok ? '' : 'disabled'}>${I('video')}Chamar o médico</button>
  </div></div>`;
 }
 const myQ = () => D.queue.find(x => x.id === ui.p.curQ);

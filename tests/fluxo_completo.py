@@ -48,7 +48,16 @@ with sync_playwright() as p:
         pg.locator('[data-a="bk"][data-k="slot"]').first.click(); pg.click('[data-a="book"]'); pg.wait_for_timeout(250)
     # plantão
     pg.click('[data-a="p-tab"][data-v="home"]'); pg.click('[data-a="sos"]'); pg.wait_for_timeout(150)
-    pg.click('[data-a="tri"][data-k="sym"][data-v="Febre"]'); pg.click('[data-a="tri-send"]'); pg.wait_for_timeout(400); shot(pg,'10calling')
+    assert pg.locator('[data-a="tri-send"]').is_disabled()
+    for sy in ['Febre','Tosse','Dor de cabeça']: pg.click(f'[data-a="tri"][data-k="sym"][data-v="{sy}"]'); pg.wait_for_timeout(80)
+    pg.click('[data-a="tri"][data-k="sym"][data-v="Dor de cabeça"]'); pg.wait_for_timeout(80)   # desmarca
+    pg.click('[data-a="tri"][data-k="sym"][data-v="Outro"]'); pg.wait_for_timeout(120); pg.fill('#tri-other','Cansaço')
+    pg.click('[data-a="tri"][data-k="since"][data-v="1 a 2 dias"]'); pg.wait_for_timeout(80)
+    assert pg.input_value('#tri-other')=='Cansaço', 'texto do Outro sumiu'
+    shot(pg,'09btriage')
+    pg.click('[data-a="tri-send"]'); pg.wait_for_timeout(400); shot(pg,'10calling')
+    qq=[q for q in mock.DB['11111111-2222-4333-8444-555555555555']['queue']][-1]
+    assert qq['symptom']=='Febre, Tosse, Cansaço' and qq['since_label']=='1 a 2 dias', qq
     sel='[data-a="role"][data-v="d"]' if W>820 else '#mbar [data-a="role"][data-v="d"]'
     pg.click(sel); pg.wait_for_timeout(300); shot(pg,'11dochome')
     pg.locator('[data-a="d-accept"]').first.click(); pg.wait_for_timeout(300); shot(pg,'12call')

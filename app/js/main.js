@@ -4,7 +4,7 @@
 const qs0 = new URLSearchParams(location.search);
 const ui = {
   role: { paciente: 'p', medico: 'd', gestao: 'a' }[qs0.get('v')] || sessionStorage.getItem('medup-role') || 'p',
-  p: { s: 'welcome', tab: 'home', prev: [], sel: null, tri: { who: null, sym: null, since: 'Hoje' }, book: {}, vis: { day: null, time: null, why: null, addr: 'Rua das Palmeiras, 120 — Renascença' }, curQ: null, curV: null, curDoc: null, curVid: null, paying: false, sheet: null, medForm: null, medQueue: [], alarm: null, typing: false },
+  p: { s: 'welcome', tab: 'home', prev: [], sel: null, tri: { who: null, syms: [], other: '', since: 'Hoje' }, book: {}, vis: { day: null, time: null, why: null, addr: 'Rua das Palmeiras, 120 — Renascença' }, curQ: null, curV: null, curDoc: null, curVid: null, paying: false, sheet: null, medForm: null, medQueue: [], alarm: null, typing: false },
   d: { s: 'home', tab: 'home', callId: null, sheet: null, docId: null, agSeg: 'dia', agDay: null },
   a: { tab: 'visao', sheet: null },
   seenNotif: null, toast: null, alerted: {}, booted: false
@@ -179,11 +179,20 @@ function act(a, d, el) {
       }, 1200); break;
     case 'cancel-sub': { const s = mainSub(); if (s) { put('medup_subscriptions', { id: s.id, status: 'cancelada' }); log('Assinatura cancelada — ' + me().name); } p.sheet = null; p.s = 'welcome'; p.prev = []; render(); break; }
     /* plantão */
-    case 'sos': p.tri = { who: null, sym: null, since: 'Hoje' }; pGo('triage'); render(); break;
-    case 'tri': p.tri[d.k] = d.v; ui._keepScroll = true; render(); break;
+    case 'sos': p.tri = { who: null, syms: [], other: '', since: 'Hoje' }; pGo('triage'); render(); break;
+    case 'tri': {
+      const o = document.getElementById('tri-other'); if (o) p.tri.other = o.value;
+      if (d.k === 'sym') { const L = p.tri.syms || (p.tri.syms = []), i = L.indexOf(d.v); if (i >= 0) L.splice(i, 1); else L.push(d.v); }
+      else p.tri[d.k] = d.v;
+      ui._keepScroll = true; render();
+      if (d.k === 'sym' && d.v === 'Outro' && p.tri.syms.includes('Outro')) { const n = document.getElementById('tri-other'); if (n) n.focus(); }
+      break;
+    }
     case 'tri-send': {
+      const o = document.getElementById('tri-other'); if (o) p.tri.other = o.value;
+      const sym = triSymptom(p.tri); if (!sym) { localToast('p', p.tri.syms.includes('Outro') ? 'Descreva o que está sentindo.' : 'Marque pelo menos um sintoma.'); render(); break; }
       const id = newId(), who = p.tri.who || me().name;
-      put('medup_queue', { id, patient_name: who, symptom: p.tri.sym, since_label: p.tri.since, status: 'aguardando' });
+      put('medup_queue', { id, patient_name: who, symptom: sym.slice(0, 200), since_label: p.tri.since, status: 'aguardando' });
       p.curQ = id; p.s = 'calling'; p.prev = ['home'];
       notify('d', 'Novo paciente no plantão — ' + who); log('Plantão — ' + who + ' entrou na fila'); render(); break;
     }
@@ -329,7 +338,10 @@ document.addEventListener('submit', e => {
   const f = e.target.closest('[data-form]'); if (!f) return; e.preventDefault();
   if (f.dataset.form === 'chat') { const q = document.getElementById('chatq'); const v = q ? q.value : ''; ui.p.chatDraft = ''; chatSend(v); }
 });
-document.addEventListener('input', e => { if (e.target.id === 'chatq') ui.p.chatDraft = e.target.value; });
+document.addEventListener('input', e => {
+  if (e.target.id === 'chatq') ui.p.chatDraft = e.target.value;
+  if (e.target.id === 'tri-other') { ui.p.tri.other = e.target.value; const b = document.querySelector('[data-a="tri-send"]'); if (b) b.disabled = !triSymptom(ui.p.tri); }
+});
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(false); });
 
 /* ---------- início ---------- */

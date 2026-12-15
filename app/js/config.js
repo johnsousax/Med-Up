@@ -8,5 +8,5 @@ const MEDUP_CONFIG = {
   supabaseUrl: 'https://xrejrjdlsvlnjrravlxd.supabase.co',
   supabaseKey: 'sb_publishable_ehwQaL_ecVpLMMEtLuDjPg_i4xNwL41',
   pollMs: 3000,
-  version: '0.2.0'
+  version: '0.2.1'
 };
