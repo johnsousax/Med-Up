@@ -39,3 +39,8 @@ python3 tests/fluxo_completo.py 1400 900 d   # computador
 python3 tests/fluxo_completo.py 390 844 m    # celular
 ```
 O teste usa um banco simulado (`tests/mock_banco.py`) e falha se algum fluxo quebrar.
+
+## Publicar
+1. `git push` na branch `main` de `johnsousax/Med-Up`.
+2. Vercel (time `team_DQIq9yASIWuY62n32iKiSj2J`, projeto `medup`): criar deployment de produção com `gitSource` `{type: "github", org: "johnsousax", repo: "Med-Up", ref: "main", sha: <commit>}`. O `vercel.json` já aponta a pasta `app/`.
+3. Conferir que o deployment ficou `READY` com o alias `medup-eight.vercel.app` e abrir `/js/config.js` para ver a versão nova.
