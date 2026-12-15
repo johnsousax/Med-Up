@@ -1,5 +1,17 @@
 # Histórico de versões
 
+## v0.4.0 — 15/12/2026 · Receituário com posologia da bula
+- **Receita nova no app do médico:** busca por nome, marca ou sintoma; a apresentação certa já vem escolhida (gotas para criança, comprimido para adulto); a posologia da bula aparece na tela e preenche a dose sozinha.
+- **Cálculo por peso** nas crianças (tabela de peso da dipirona, gotas/kg do paracetamol e ibuprofeno, mg/kg/dia da amoxicilina, cefalexina, azitromicina e prednisolona). Idade em anos ou meses (`8m`).
+- **Conferência automática:** dose por vez e por dia contra o máximo da bula (exige confirmação do médico), dose usual por kg, contraindicação por idade/peso, remédio repetido, paciente que já usa o remédio, interação conferida (AINE + losartana) e alerta de dengue para anti-inflamatórios.
+- Chips de frequência, "se necessário" com condição, duração (ou uso contínuo), orientação e **quantidade calculada** (comprimidos, frascos, caixas). Prévia exata do texto da receita.
+- Vários medicamentos por receita, editar e remover; **antibiótico sai em receita separada** (2 vias, válida por 10 dias, RDC 471/2021). Medicamento fora da lista em texto livre.
+- Bulário com 22 medicamentos (`app/js/bulas.js`), cada um com fonte e link para a bula completa na ANVISA.
+- App do paciente: receita formatada por via de uso; lembretes criados dos itens estruturados (itens "se necessário" não viram alarme).
+- Banco: coluna `items` em `medup_documents`.
+- Correções: folha não repete a animação a cada toque; toque na lista não se perde quando o campo perde o foco; data inválida não aparece como "NaN".
+- Teste novo `tests/receituario.py` (criança e adulto); testes antigos fecham o alarme de remédio quando ele toca no meio.
+
 ## v0.3.0 — 15/12/2026 · Cadastro e videochamada de teste
 - **Cadastro do paciente** em 3 passos: dados pessoais (nome, CPF validado, nascimento 18+, celular, e-mail), endereço preenchido pelo CEP (ViaCEP), código por SMS (simulado, mostrado na tela) e aceites de termos, privacidade/LGPD e telemedicina (obrigatórios), assistente virtual e WhatsApp (opcionais).
 - O CPF é conferido no aparelho e **só os últimos dígitos** vão para o banco (`***.***.247-25`); o banco recusa CPF completo.

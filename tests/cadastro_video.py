@@ -88,7 +88,9 @@ with sync_playwright() as p:
     print('status', pd.inner_text('.rtcst'), '|', pp.inner_text('.rtcst'))
     assert ok_d and ok_p, 'vídeo não conectou'
     # vídeo sobrevive a novas renderizações (receita emitida no meio da chamada)
-    pd.click('[data-a="d-sheet"][data-v="receita"]'); pd.wait_for_timeout(150); pd.click('[data-a="d-issue"]'); pd.wait_for_timeout(2500)
+    pd.click('[data-a="d-sheet"][data-v="receita"]'); pd.wait_for_timeout(150)
+    pd.fill('#rx-q','dipirona'); pd.click('[data-a="rx-drug"][data-v="dipirona"]'); pd.wait_for_timeout(150); pd.click('[data-a="rx-add"]'); pd.wait_for_timeout(150)
+    pd.click('[data-a="d-issue"][data-v="receita"]'); pd.wait_for_timeout(2500)
     assert pp.evaluate("(()=>{const v=document.getElementById('rv-p');return !!(v&&!v.paused&&v.videoWidth>0)})()"), 'vídeo do paciente parou após renderizar'
     pp.click('[data-a="ctl"][data-v="mic"]'); pp.wait_for_timeout(150)
     assert pp.evaluate("MEDIA.p.getAudioTracks().every(t=>!t.enabled)"), 'mudo não funcionou'

@@ -19,7 +19,7 @@ const parseYmd = s => { const [y, m, d] = String(s).slice(0, 10).split('-').map(
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const at = (day, hhmm) => { const d = typeof day === 'string' ? parseYmd(day) : new Date(day); const [h, m] = hhmm.split(':').map(Number); d.setHours(h, m, 0, 0); return d; };
 const hm = t => { const d = new Date(t); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
-const ddmm = t => { const d = new Date(t); return pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1); };
+const ddmm = t => { const d = new Date(t); return isNaN(d) ? '' : pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1); };
 const toMin = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
 const fromMin = n => pad2(Math.floor(n / 60)) + ':' + pad2(n % 60);
 const mmss = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return pad2(Math.floor(s / 60)) + ':' + pad2(s % 60); };

@@ -9,5 +9,5 @@ const MEDUP_CONFIG = {
   supabaseKey: 'sb_publishable_ehwQaL_ecVpLMMEtLuDjPg_i4xNwL41',
   pollMs: 3000,
   turn: null,        // servidor de retransmissão do vídeo (produção): { urls: 'turn:…', username: '…', credential: '…' }
-  version: '0.3.0'
+  version: '0.4.0'
 };

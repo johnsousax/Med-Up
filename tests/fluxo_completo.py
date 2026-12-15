@@ -7,6 +7,10 @@ W,H=(int(sys.argv[1]),int(sys.argv[2])) if len(sys.argv)>2 else (1400,900)
 tag=sys.argv[3] if len(sys.argv)>3 else 'd'
 errs=[]
 def shot(pg,n): pg.screenshot(path=f'/tmp/q_{tag}_{n}.png')
+def limpa(pg):   # o alarme de remédio pode tocar a qualquer hora (depende do relógio): toma a dose e segue
+    for _ in range(3):
+        if pg.locator('.sheet-bg.alarm').count(): pg.click('.sheet [data-a="dose"][data-v="tomei"]'); pg.wait_for_timeout(200)
+        if pg.locator('.toast').count(): pg.evaluate("document.querySelectorAll('.toast').forEach(t=>t.remove())")
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/opt/pw-browsers/chromium') if os.path.exists('/opt/pw-browsers/chromium') else p.chromium.launch()
     ctx=b.new_context(viewport={'width':W,'height':H},timezone_id='America/Sao_Paulo')
@@ -17,11 +21,11 @@ with sync_playwright() as p:
     shot(pg,'01welcome')
     pg.click('[data-a="p-go"][data-s="plans"]'); pg.wait_for_timeout(200)
     pg.click('[data-a="pickplan"][data-v="casa"]'); pg.click('[data-a="plan-next"]'); pg.wait_for_timeout(200); shot(pg,'02pay')
-    pg.click('[data-a="pay"]'); pg.wait_for_timeout(1700); shot(pg,'03home')
+    pg.click('[data-a="pay"]'); pg.wait_for_timeout(1700); limpa(pg); shot(pg,'03home')
     assert pg.locator('text=Vídeo do dia').count()+pg.locator('text=VÍDEO DO DIA').count()>0, 'sem video'
     # remédios
-    pg.click('[data-a="p-tab"][data-v="meds"]'); pg.wait_for_timeout(200); shot(pg,'04meds')
-    pg.click('[data-a="alarm-test"]'); pg.wait_for_timeout(200); shot(pg,'05alarm')
+    limpa(pg); pg.click('[data-a="p-tab"][data-v="meds"]'); pg.wait_for_timeout(200); limpa(pg); shot(pg,'04meds')
+    limpa(pg); pg.click('[data-a="alarm-test"]'); pg.wait_for_timeout(200); shot(pg,'05alarm')
     pg.click('.sheet [data-a="dose"][data-v="tomei"]'); pg.wait_for_timeout(300)
     # chat
     pg.click('[data-a="p-go-chat"] >> nth=0'); pg.wait_for_timeout(200)
@@ -35,7 +39,7 @@ with sync_playwright() as p:
     pg.fill('#mf-stock','30'); pg.click('[data-a="med-save"]'); pg.wait_for_timeout(300)
     assert 'Vitamina D' in pg.inner_text('#stage')
     # agendar com Dra. Helena
-    pg.click('[data-a="p-tab"][data-v="agenda"]'); pg.wait_for_timeout(200)
+    limpa(pg); pg.click('[data-a="p-tab"][data-v="agenda"]'); pg.wait_for_timeout(200)
     pg.locator('[data-a="p-book"]').first.click(); pg.wait_for_timeout(250)
     pg.locator('[data-a="bk"][data-k="slot"]').first.click(); pg.wait_for_timeout(150); shot(pg,'08book')
     pg.click('[data-a="book"]'); pg.wait_for_timeout(300); shot(pg,'09agenda')
@@ -47,7 +51,7 @@ with sync_playwright() as p:
     if pg.locator('[data-a="bk"][data-k="slot"]').count():
         pg.locator('[data-a="bk"][data-k="slot"]').first.click(); pg.click('[data-a="book"]'); pg.wait_for_timeout(250)
     # plantão
-    pg.click('[data-a="p-tab"][data-v="home"]'); pg.click('[data-a="sos"]'); pg.wait_for_timeout(150)
+    limpa(pg); pg.click('[data-a="p-tab"][data-v="home"]'); pg.click('[data-a="sos"]'); pg.wait_for_timeout(150)
     assert pg.locator('[data-a="tri-send"]').is_disabled()
     for sy in ['Febre','Tosse','Dor de cabeça']: pg.click(f'[data-a="tri"][data-k="sym"][data-v="{sy}"]'); pg.wait_for_timeout(80)
     pg.click('[data-a="tri"][data-k="sym"][data-v="Dor de cabeça"]'); pg.wait_for_timeout(80)   # desmarca
@@ -62,7 +66,16 @@ with sync_playwright() as p:
     pg.click(sel); pg.wait_for_timeout(300); shot(pg,'11dochome')
     pg.locator('[data-a="d-accept"]').first.click(); pg.wait_for_timeout(300); shot(pg,'12call')
     pg.fill('#dnotes','Febre há 1 dia, sem sinais de alarme. Conduta sintomática.')
-    pg.click('[data-a="d-sheet"][data-v="receita"]'); pg.wait_for_timeout(150); pg.click('[data-a="d-issue"]'); pg.wait_for_timeout(200)
+    pg.click('[data-a="d-sheet"][data-v="receita"]'); pg.wait_for_timeout(150)
+    pg.fill('#rx-q','amoxi'); pg.wait_for_timeout(100); pg.click('[data-a="rx-drug"][data-v="amoxicilina"]'); pg.wait_for_timeout(150)
+    pg.click('[data-a="rx-add"]'); pg.wait_for_timeout(120)
+    assert 'duração' in pg.inner_text('.toast'), 'antibiótico sem duração passou'
+    pg.click('[data-a="rx-d"][data-v="7"]'); pg.wait_for_timeout(120)
+    assert '21 cápsulas' in pg.inner_text('#rx-prev'), pg.inner_text('#rx-prev')
+    pg.click('[data-a="rx-add"]'); pg.wait_for_timeout(150)
+    pg.fill('#rx-q','febre'); pg.wait_for_timeout(100); pg.click('[data-a="rx-drug"][data-v="dipirona"]'); pg.wait_for_timeout(150)
+    shot(pg,'12breceita'); pg.click('[data-a="rx-add"]'); pg.wait_for_timeout(150)
+    pg.click('[data-a="d-issue"][data-v="receita"]'); pg.wait_for_timeout(250)
     pg.click('[data-a="d-end"]'); pg.wait_for_timeout(300)
     # agenda do médico
     pg.click('[data-a="d-tab"][data-v="agenda"]'); pg.wait_for_timeout(200); shot(pg,'13agday')
@@ -88,7 +101,7 @@ with sync_playwright() as p:
     assert 'bombinha' in pg.inner_text('#stage')
     # paciente: resumo e lembretes da receita
     sel='[data-a="role"][data-v="p"]' if W>820 else '#mbar [data-a="role"][data-v="p"]'
-    pg.click(sel); pg.wait_for_timeout(300); shot(pg,'22summary')
+    pg.click(sel); pg.wait_for_timeout(300); limpa(pg); shot(pg,'22summary')
     if pg.locator('[data-a="med-from-doc"]').count():
         pg.locator('[data-a="med-from-doc"]').first.click(); pg.wait_for_timeout(200); shot(pg,'23fromdoc')
         print('from doc name', pg.input_value('#mf-name'), pg.input_value('#mf-times'))

@@ -185,7 +185,7 @@ function sPCall() {
 }
 function sPSummary() {
   const q = myQ(), ds = q ? D.documents.filter(d => d.queue_id === q.id) : [];
-  const rec = ds.find(d => d.type === 'Receita');
+  const rec = ds.find(d => d.type === 'Receita' && medsFromDoc(d).length) || ds.find(d => d.type === 'Receita');
   return `<div class="body"><div class="pad col" style="gap:16px;padding-top:24px;align-items:stretch">
  <div style="text-align:center"><div class="ico g" style="width:64px;height:64px;border-radius:22px;margin:0 auto">${I('check', '')}</div><h2 style="margin-top:14px;font-size:26px">Consulta finalizada</h2><p class="muted" style="margin-top:6px">${q && q.started_at && q.ended_at ? 'Duração ' + mmss(Date.parse(q.ended_at) - Date.parse(q.started_at)) + ' · ' : ''}${esc(q ? q.doctor_name || '' : '')}</p></div>
  <div><h3>Documentos emitidos</h3><div class="col" style="margin-top:10px;gap:10px">${ds.map(d => `<div class="card tap row" data-a="viewdoc" data-id="${d.id}"><div class="ico ${d.type === 'Receita' ? '' : 'a'}">${I(d.type === 'Receita' ? 'pill' : 'doc')}</div><div style="flex:1"><h3>${esc(d.title)}</h3><div class="muted sm">Assinado digitalmente (simulado)</div></div>${I('chev')}</div>`).join('') || '<div class="muted sm">Nenhum documento nesta consulta.</div>'}</div></div>
@@ -303,7 +303,7 @@ function sPDoc() {
   return `<div class="body"><div style="padding-top:6px">${pBar(d.type)}</div><div class="pad col" style="padding-top:0;gap:14px">
  <div class="paper"><div class="row sp"><div class="row" style="gap:8px"><svg viewBox="0 0 120 120" style="width:30px;height:30px"><use href="#mark"/></svg><b style="font-size:16px">MedUp</b></div><span class="mono xs muted">${ddmm(d.issued_at)}</span></div><hr>
  <div class="xs muted">${esc(d.type.toUpperCase())}</div><div style="font-weight:600;margin-top:2px">Paciente: ${esc(d.patient_name || me().name)}</div>
- <div style="margin-top:12px;white-space:pre-line">${esc(d.body)}</div><hr>
+ ${Array.isArray(d.items) && d.items.length ? rxDocHtml(d) : `<div style="margin-top:12px;white-space:pre-line">${esc(d.body)}</div>`}<hr>
  <div class="row sp"><div><div style="font-weight:600">${esc(d.issued_by)}</div><div class="xs muted">CRM-MA (exemplo)</div><div class="xs muted" style="margin-top:6px">Assinatura digital ICP-Brasil (simulada)</div></div><div class="qr"></div></div></div>
  <div class="muted xs" style="text-align:center">Documento de demonstração, sem valor clínico ou legal.</div>
  ${d.type === 'Receita' ? `<button class="btn green" data-a="med-from-doc" data-id="${d.id}">${I('bell')}Criar lembretes desta receita</button>` : ''}

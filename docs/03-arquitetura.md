@@ -31,6 +31,8 @@ Navegador (PWA)                      Supabase do Katalogu (provisório)
 | `js/patient.js` | Telas do paciente e folhas (dependente, diário, cancelamento, alarme) |
 | `js/doctor.js` | Telas do médico e agenda (dia, semana, horários, plantões) |
 | `js/admin.js` | Painel de gestão (visão geral, escala, médicos, vídeo do dia) |
+| `js/bulas.js` | Bulário do receituário: apresentações, posologia resumida da bula, limites e `calc()` por medicamento |
+| `js/receita.js` | Receituário do médico: busca, formulário, conferência de dose, prévia, emissão; receita formatada do paciente |
 | `js/signup.js` | Cadastro do paciente: máscaras, CPF, CEP (ViaCEP), código SMS simulado, aceites, `signupAct()` |
 | `js/video.js` | Videochamada WebRTC: câmera, oferta/resposta, `rtcTick()`, status e controles |
 | `js/main.js` | Estado da tela `ui`, `render`, sincronização, alarme e `act()` com todas as ações |

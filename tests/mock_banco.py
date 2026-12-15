@@ -23,7 +23,9 @@ def handle(route):
                 s[COL[t]]=[x for x in arr if x['id']!=r['id']]
             elif ex: ex[0].update(r)
             else:
-                n=dict(r); import datetime; n.setdefault('created_at',datetime.datetime.now(datetime.timezone.utc).isoformat()); arr.append(n)
+                n=dict(r); import datetime; agora=datetime.datetime.now(datetime.timezone.utc).isoformat()
+                for c in ('created_at','issued_at','logged_at','started_at','paid_at'): n.setdefault(c,agora)
+                arr.append(n)
         s['rev']+=1; body={'ok':True}
     else: body={}
     route.fulfill(status=200,content_type='application/json',body=json.dumps(body))

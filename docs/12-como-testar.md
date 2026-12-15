@@ -32,6 +32,8 @@ cd .. && python3 tests/fluxo_completo.py 1400 900 d
 python3 tests/fluxo_completo.py 390 844 m
 python3 tests/cadastro_video.py 1400 900 d     # cadastro + vídeo entre dois navegadores
 python3 tests/cadastro_video.py 390 844 m
+python3 tests/receituario.py 1400 900 d        # receita: criança (peso), dose acima da bula, antibiótico, adulto
+python3 tests/receituario.py 390 844 m
 ```
 O `cadastro_video.py` abre dois navegadores com câmera falsa do Chromium, faz o cadastro (com ViaCEP simulado), chama o plantão, atende pelo médico e confere que o vídeo chegou dos dois lados (`connected` e imagem com largura > 0).
 Saída esperada: contagem de registros gravados e `ERRS []` (fora a fonte bloqueada no teste). Capturas em `/tmp/q_*.png`.

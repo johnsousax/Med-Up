@@ -46,6 +46,8 @@ function parseMedLine(line) {
   return { name: name.replace(/(^|\s)\S/g, c => c.toUpperCase()), dose: dm ? dm[1] + ' ' + dm[2].toLowerCase().replace('ui', 'UI') : '', times: timesFromText(line), instructions: instr };
 }
 function medsFromDoc(doc) {
+  if (Array.isArray(doc.items) && doc.items.length)   // receita estruturada (v0.4): só itens com horário fixo
+    return doc.items.filter(i => !i.livre && !i.sn && !i.freqTxt && i.dose > 0).map(i => ({ name: i.rotulo, dose: nfmt(i.dose) + ' ' + unTxt(i.dose, i.f), times: !i.h || i.h >= 24 ? ['08:00'] : timesFromText('a cada ' + i.h + ' horas'), instructions: String(i.linha || '').slice(0, 160) }));
   return String(doc.body || '').split('\n').filter(l => /\d+\s*(mg|mcg|ml|g|ui|gotas)/i.test(l)).map(parseMedLine).filter(m => m.name);
 }
 

@@ -31,7 +31,7 @@
 | `medup_shifts` | Escala do plantão 24h | `doctor_id`, `starts_at`, `ends_at`, `status` (escalado, troca_pedida, descoberto) |
 | `medup_appointments` | Consultas agendadas | `patient_name`, `doctor_id`, `kind`, `starts_at`, `duration_min`, `status`, `price` |
 | `medup_queue` | Fila do plantão e atendimento | `patient_name`, `symptom`, `status`, `doctor_name`, `notes`, `rating`, `started_at`, `ended_at` |
-| `medup_documents` | Receitas, atestados, exames | `queue_id`, `patient_name`, `type`, `title`, `body`, `issued_by` |
+| `medup_documents` | Receitas, atestados, exames | `queue_id`, `patient_name`, `type`, `title`, `body`, `issued_by`, `items` (receita estruturada, v0.4) |
 | `medup_home_visits` | Visitas em casa | `address`, `day_label`, `time_label`, `reason`, `status`, `doctor_name` |
 | `medup_medications` | Remédios do paciente | `name`, `dose`, `instructions`, `times[]`, `stock`, `per_dose`, `active`, `source` |
 | `medup_dose_logs` | Cada dose registrada | `medication_id`, `scheduled_at`, `status` (tomei, adiada, pulada), `snooze_until` |

@@ -31,6 +31,7 @@ Responder sempre em **português**. O dono do projeto é o Jon (NexusUp Company)
 - Nada de remédio é salvo sem o paciente confirmar.
 - Vídeo do dia é educativo: sem marca de remédio, sem promessa de cura, revisado por médico.
 - Nunca chamar o MedUp de "plano de saúde" (ver `docs/10-juridico-lgpd.md`).
+- Bulário (`app/js/bulas.js`): só números escritos na bula vigente, sempre com `fonte`. A dose é decisão do médico; o app resume e confere (ver `docs/13-receituario.md`).
 
 ## Testar antes de publicar
 ```bash
@@ -39,6 +40,8 @@ python3 tests/fluxo_completo.py 1400 900 d   # computador
 python3 tests/fluxo_completo.py 390 844 m    # celular
 python3 tests/cadastro_video.py 1400 900 d   # cadastro + vídeo (dois navegadores)
 python3 tests/cadastro_video.py 390 844 m
+python3 tests/receituario.py 1400 900 d      # receituário (criança e adulto)
+python3 tests/receituario.py 390 844 m
 ```
 O teste usa um banco simulado (`tests/mock_banco.py`) e falha se algum fluxo quebrar.
 

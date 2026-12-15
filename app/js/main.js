@@ -56,8 +56,11 @@ function render() {
   $('#side').innerHTML = side(); $('#mbar').innerHTML = mbar();
   const b0 = document.querySelector('#stage .body'), prev = b0 ? b0.scrollTop : 0;
   const keep = {}; document.querySelectorAll('#stage video.rv, #stage video.lv').forEach(v => { keep[v.id] = v; });
+  const sh0 = document.querySelector('#stage .sheet h2'), sheetWas = sh0 ? sh0.textContent : null;
   $('#stage').innerHTML = !D ? loadingView() : ui.role === 'p' ? viewP() : ui.role === 'd' ? viewD() : viewA();
   for (const id in keep) { const n = document.getElementById(id); if (n && n !== keep[id] && n.tagName === 'VIDEO') n.replaceWith(keep[id]); }
+  const sh1 = document.querySelector('#stage .sheet h2');   // mesma folha aberta: não repete a animação de entrada
+  if (sh1 && sheetWas === sh1.textContent) document.querySelectorAll('#stage .sheet-bg, #stage .sheet').forEach(x => x.classList.add('still'));
   attachVideos();
   const b = document.querySelector('#stage .body');
   if (b && ui._chatBottom) b.scrollTop = b.scrollHeight;
@@ -131,7 +134,7 @@ const val = id => { const e = document.getElementById(id); return e ? e.value.tr
 function openMedForm(f, note) { ui.p.medForm = Object.assign({ patient_name: me().name, times: [] }, f || {}, note ? { note } : {}); pGo('medform'); }
 function medsFromDocFlow(doc) {
   const list = medsFromDoc(doc);
-  if (!list.length) { localToast('p', 'Não encontrei remédios nesta receita.'); render(); return; }
+  if (!list.length) { localToast('p', Array.isArray(doc.items) && doc.items.length ? 'Os remédios desta receita são “se necessário”: não têm horário fixo para lembrete.' : 'Não encontrei remédios nesta receita.'); render(); return; }
   ui.p.medQueue = list.slice(1).map(m => Object.assign(m, { source: 'receita', patient_name: doc.patient_name || me().name }));
   openMedForm(Object.assign(list[0], { source: 'receita', patient_name: doc.patient_name || me().name }), 'Lido da receita de ' + (doc.issued_by || 'seu médico') + (list.length > 1 ? ' · remédio 1 de ' + list.length : '') + '. Confira e salve.');
   render();
@@ -140,6 +143,7 @@ function medsFromDocFlow(doc) {
 function act(a, d, el) {
   const p = ui.p, dd = ui.d;
   if (a.startsWith('su-') && signupAct(a, d)) return;
+  if (a.startsWith('rx-') && rxAct(a, d)) return;
   switch (a) {
     /* geral */
     case 'role': ui.role = d.v; render(); break;
@@ -287,9 +291,9 @@ function act(a, d, el) {
     case 'd-sheet': { const q = D.queue.find(x => x.id === dd.callId), n = document.getElementById('dnotes'); if (q && n) put('medup_queue', { id: q.id, notes: n.value.slice(0, 3000) }); dd.sheet = d.v; render(); break; }
     case 'd-issue': {
       const q = D.queue.find(x => x.id === dd.callId); if (!q) break;
+      if (d.v === 'receita') { rxIssue(); break; }
       let body, title, type;
-      if (d.v === 'receita') { type = 'Receita'; const m = val('fmed') || 'Medicamento', po = val('fpos'); title = 'Receita — ' + m.split(' ')[0]; body = m + ' — ' + po + '\n(Exemplo ilustrativo — protótipo.)'; }
-      else { type = 'Atestado'; const n = val('fdias') || '1'; title = 'Atestado — ' + n + (n === '1' ? ' dia' : ' dias'); body = 'Atesto que ' + q.patient_name + ' esteve em consulta por telemedicina e deve permanecer em repouso por ' + n + ' dia(s).\n(Exemplo ilustrativo — protótipo.)'; }
+      { type = 'Atestado'; const n = val('fdias') || '1'; title = 'Atestado — ' + n + (n === '1' ? ' dia' : ' dias'); body = 'Atesto que ' + q.patient_name + ' esteve em consulta por telemedicina e deve permanecer em repouso por ' + n + ' dia(s).\n(Exemplo ilustrativo — protótipo.)'; }
       put('medup_documents', { id: newId(), queue_id: q.id, patient_name: q.patient_name, type, title, body, issued_by: curDoc().name });
       dd.sheet = null; notify('p', type + ' emitido por ' + curDoc().name); log(type + ' emitido — ' + q.patient_name); render(); break;
     }
@@ -344,7 +348,7 @@ document.addEventListener('click', e => {
   if (!D && !['retry', 'role', 'reset'].includes(el.dataset.a)) return;
   act(el.dataset.a, el.dataset, el);
 });
-document.addEventListener('change', e => { if (D) onChange(e); suInput(e); });
+document.addEventListener('change', e => { if (D) onChange(e); suInput(e); if (D) rxInput(e); });
 document.addEventListener('submit', e => {
   const f = e.target.closest('[data-form]'); if (!f) return; e.preventDefault();
   if (f.dataset.form === 'chat') { const q = document.getElementById('chatq'); const v = q ? q.value : ''; ui.p.chatDraft = ''; chatSend(v); }
@@ -352,7 +356,7 @@ document.addEventListener('submit', e => {
 document.addEventListener('input', e => {
   if (e.target.id === 'chatq') ui.p.chatDraft = e.target.value;
   if (e.target.id === 'tri-other') { ui.p.tri.other = e.target.value; const b = document.querySelector('[data-a="tri-send"]'); if (b) b.disabled = !triSymptom(ui.p.tri); }
-  suInput(e);
+  suInput(e); if (D) rxInput(e);
 });
 function suInput(e) {
   const el = e.target, s = ui.p.su; if (!s || !el.id || !el.id.startsWith('su-')) return;

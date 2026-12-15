@@ -1,6 +1,6 @@
 /* MedUp — service worker: cache só de arquivos do próprio site (o banco nunca é cacheado) */
-const V = 'medup-v4';
-const FILES = ['./', 'index.html', 'css/app.css', 'js/config.js', 'js/base.js', 'js/assistant.js', 'js/patient.js', 'js/doctor.js', 'js/admin.js', 'js/signup.js', 'js/video.js', 'js/main.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const V = 'medup-v5';
+const FILES = ['./', 'index.html', 'css/app.css', 'js/config.js', 'js/base.js', 'js/assistant.js', 'js/patient.js', 'js/doctor.js', 'js/admin.js', 'js/bulas.js', 'js/receita.js', 'js/signup.js', 'js/video.js', 'js/main.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
