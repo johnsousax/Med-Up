@@ -78,6 +78,7 @@ Por enquanto o MedUp usa o **Supabase do Katalogu**, em tabelas separadas com pr
 | [10 · Jurídico e LGPD](docs/10-juridico-lgpd.md) | Regras do CFM, ANS, Anvisa e LGPD |
 | [11 · Roadmap e checklist](docs/11-roadmap-checklist.md) | O que está pronto e o que falta, por fase |
 | [12 · Como testar](docs/12-como-testar.md) | Roteiro de demonstração e teste automático |
+| [13 · Receituário](docs/13-receituario.md) | Receita com posologia da bula, conferência de dose e bulário |
 
 ---
 
