@@ -164,7 +164,7 @@ function sPTriage() {
 }
 const myQ = () => D.queue.find(x => x.id === ui.p.curQ);
 const docLink = q => docInviteLink(q);                                       // link do médico: convite de 24 h para esta chamada, sem a chave
-const docLinkMsg = q => q.patient_name + ' está esperando no plantão MedUp. Toque para atender: ' + (docLink(q) || '');
+const docLinkMsg = q => firstName(q.patient_name) + ' está no plantão MedUp. Atender: ' + (docLink(q) || '');
 function sPCalling() {
   const q = myQ(), h = refDoc();
   const pos = q ? Math.max(1, D.queue.filter(x => x.status === 'aguardando' && qLive(x) && Date.parse(x.created_at) <= Date.parse(q.created_at)).length) : 1;

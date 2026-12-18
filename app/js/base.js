@@ -83,12 +83,14 @@ function wsKey() {
    - membro: médico ou gestão convidado entra com e-mail e senha e usa uma sessão (AUTH.session).
    O link do médico leva só um convite (c=), que vale 24 h e dá acesso de médico. */
 const QS = new URLSearchParams(location.search);
-const INVITE = (() => { const c = QS.get('c'); if (c && /^[0-9a-f]{48}$/.test(c)) { try { sessionStorage.setItem('medup-inv', c); } catch (e) {} return c; } try { return sessionStorage.getItem('medup-inv'); } catch (e) { return null; } })();
+const PATH_C = (location.pathname.match(/^\/c\/([A-Za-z0-9]{10})\/?$/) || [])[1] || null;   // link curto: /c/K7P3QX9M2D
+const normInv = c => !c ? null : /^[0-9a-f]{48}$/.test(c) ? c : /^[A-HJ-NP-Z2-9]{10}$/i.test(c) ? c.toUpperCase() : null;
+const INVITE = (() => { const c = normInv(PATH_C || QS.get('c')); if (c) { try { sessionStorage.setItem('medup-inv', c); } catch (e) {} return c; } try { return sessionStorage.getItem('medup-inv'); } catch (e) { return null; } })();
 let AUTH = (() => { try { const a = JSON.parse(localStorage.getItem('medup-sess') || 'null'); return a && a.session ? a : null; } catch (e) { return null; } })();
 const MODE = (() => {
   let m;
   if (QS.get('w')) m = 'dono';
-  else if (QS.get('c')) m = 'membro';
+  else if (QS.get('c') || PATH_C) m = 'membro';
   else { try { m = sessionStorage.getItem('medup-modo') || localStorage.getItem('medup-modo'); } catch (e) {} }
   if (m !== 'dono' && m !== 'membro') m = AUTH ? 'membro' : 'dono';
   try { sessionStorage.setItem('medup-modo', m); localStorage.setItem('medup-modo', m); } catch (e) {}
@@ -196,7 +198,7 @@ function sessionEnded(msg) {
 const INVS = {};
 function docInviteLink(q) {
   const v = INVS[q.id];
-  if (v && v.token && Date.now() - v.at < 20 * 3600000) return location.origin + location.pathname + '?v=medico&q=' + q.id + '&c=' + v.token;
+  if (v && v.token && Date.now() - v.at < 20 * 3600000) return location.origin + '/c/' + v.token;   // o convite já sabe qual é a chamada
   if (!v || (!v.busy && !v.token && Date.now() - v.at > 5000)) {
     INVS[q.id] = { busy: true, at: Date.now() };
     rpc('medup_invite', { p_key: WS, p_role: 'medico', p_queue: q.id })
@@ -208,7 +210,7 @@ function docInviteLink(q) {
 }
 async function memberInvite(role) {    // convite sem chamada (gestão chama médicos ou gestores)
   const r = await rpc('medup_invite', { p_key: WS, p_role: role, p_queue: null });
-  return location.origin + location.pathname + '?v=' + (role === 'gestao' ? 'gestao' : 'medico') + '&c=' + r.token;
+  return location.origin + '/c/' + r.token;
 }
 
 /* ---------------- regras de negócio ---------------- */

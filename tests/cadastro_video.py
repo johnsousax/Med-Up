@@ -27,6 +27,7 @@ with sync_playwright() as p:
         c.route('**/fonts.googleapis.com/**', lambda r: r.abort()); c.route('**/fonts.gstatic.com/**', lambda r: r.abort())
         c.route('https://nukdhyvnotaxibfiflel.supabase.co/rest/v1/rpc/*', mock.handle)
         c.route('**/api/turn*', mock.api_turn)
+        c.route('**/c/*', mock.rota_curta)
         c.route('https://viacep.com.br/ws/**', viacep)
         # servidor de retransmissão (TURN) simulado: o app busca as credenciais por chave, como na Metered
         def cfg(route):
@@ -87,11 +88,12 @@ with sync_playwright() as p:
     # o link aparece na tela, com WhatsApp e Copiar (envio manual)
     pp.wait_for_selector('#doc-link', timeout=5000)   # o convite é gerado no servidor
     shown = pp.input_value('#doc-link')
-    assert 'v=medico' in shown and '&q=' in shown and '&c=' in shown, shown
-    assert 'w=' not in shown and pp.evaluate('WS') not in shown, 'o link do médico levou a chave do ambiente'
+    import re as _re
+    assert _re.fullmatch(r'http://localhost:8790/c/[A-HJ-NP-Z2-9]{10}', shown) and len(shown) < 50, shown
+    assert pp.evaluate('WS') not in shown, 'o link do médico levou a chave do ambiente'
     wa = pp.get_attribute('[data-a="doc-link-wa"]', 'href')
     from urllib.parse import unquote
-    assert wa.startswith('https://wa.me/?text=') and shown in unquote(wa) and 'Ana Paula Souza' in unquote(wa), wa
+    assert wa.startswith('https://wa.me/?text=') and shown in unquote(wa) and 'Ana está no plantão MedUp. Atender: ' + shown == unquote(wa).split('text=')[1], unquote(wa)
     cp.route('https://wa.me/**', lambda r: r.fulfill(status=200, content_type='text/html', body='<p>wa</p>'))
     with cp.expect_page() as popup:
         pp.click('[data-a="doc-link-wa"]')
@@ -111,7 +113,7 @@ with sync_playwright() as p:
     pd.goto(link); pd.wait_for_timeout(1500); shot(pd, '09a_login')
     # médico convidado: cria o acesso com nome, e-mail e senha (o convite mostra só o primeiro nome do paciente)
     assert 'Criar seu acesso' in pd.inner_text('#stage') and 'Ana' in pd.inner_text('#stage'), pd.inner_text('#stage')[:300]
-    assert '&c=' not in pd.url, 'convite continuou na barra'
+    assert '/c/' not in pd.url and pd.url.rstrip('/').endswith('8790'), ('convite continuou na barra', pd.url)
     pd.fill('#li-name', 'Dra. Teste Convite'); pd.fill('#li-email', 'dra.teste@exemplo.com'); pd.fill('#li-pass', '123')
     pd.click('[data-a="li-go"]'); pd.wait_for_timeout(200)
     assert '8 caracteres' in pd.inner_text('#stage'), 'aceitou senha curta'

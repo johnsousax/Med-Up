@@ -58,7 +58,7 @@ def handle(route):
         if fn=='medup_state': body=_payload(a.get('p_key'), a.get('p_rev'))
         elif fn=='medup_save': body=_write(a.get('p_key'), a['p_table'], a['p_row'], DONO)
         elif fn=='medup_invite':
-            k=a['p_key']; _ws(k); tok=secrets.token_hex(24)
+            k=a['p_key']; _ws(k); tok=''.join(secrets.choice('ABCDEFGHJKMNPQRSTUVWXYZ23456789') for _ in range(10))
             INV[h(tok)]={'key':k,'role':a.get('p_role','medico'),'queue':a.get('p_queue'),'used':False}
             body={'token':tok,'ws':WSID[k],'expires_in':86400}
         elif fn=='medup_invite_info':
@@ -111,3 +111,8 @@ def handle(route):
 TURN_FAKE = [{'urls': 'turn:127.0.0.1:3478', 'username': 'teste', 'credential': 'teste'}]
 def api_turn(route):
     route.fulfill(status=200, content_type='application/json', body=json.dumps(TURN_FAKE))
+
+# link curto /c/CODIGO: na Vercel vira index.html (rewrite); aqui o teste faz o mesmo
+APP_INDEX = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app', 'index.html')
+def rota_curta(route):
+    route.fulfill(status=200, content_type='text/html; charset=utf-8', body=open(APP_INDEX, encoding='utf-8').read())

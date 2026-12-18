@@ -1,5 +1,13 @@
 # Histórico de versões
 
+
+## v0.5.1 — 18/12/2026 — Links curtos
+- Link do médico agora é curto: `medup-eight.vercel.app/c/K7P3QX9M2D` (convite de 10 caracteres, vale 24 h, sem a chave do ambiente).
+- Mensagem do WhatsApp mais curta: "Ana está no plantão MedUp. Atender: <link>".
+- Médico que já tem acesso e recebe um convite novo vai direto para a chamada.
+- Convites antigos (`?c=` longo) continuam funcionando até vencer.
+- Banco: `medup_short_code` + `medup_invite` gera o código curto (migração 20261218193000).
+
 ## v0.5.0 — 18/12/2026 · Banco próprio e login por convite
 - **Banco novo:** o MedUp saiu do Supabase do Katalogu e foi para o projeto `nukdhyvnotaxibfiflel` (conta conectada), com as mesmas tabelas `medup_*` e os mesmos dados de exemplo. Ambientes de teste antigos não vieram (dados fictícios).
 - **Login de verdade para médico e gestão:** o link que o paciente manda leva só um **convite** de 24 h (`c=`), não a chave. O médico cria o acesso (nome, e-mail, senha de 8+ caracteres) ou entra com e-mail e senha. Senha com bcrypt no banco, sessão de 30 dias, bloqueio de 15 min após 5 senhas erradas, botão Sair.

@@ -82,3 +82,13 @@ function logout() {
   ss.set('medup-dcall', null);
   sessionEnded('Você saiu. Para entrar de novo, use seu e-mail e senha.');
 }
+
+function inviteWithSession() {
+  if (!isMember() || !AUTH || !INVITE) return;
+  rpc('medup_invite_info', { p_token: INVITE }).then(r => {
+    try { sessionStorage.removeItem('medup-inv'); } catch (e) {}
+    if (!r || !r.valid) { localToast(ui.role, 'Esse convite não vale mais. Peça um link novo.'); render(); return; }
+    if (r.ws !== AUTH.ws) { sessionEnded('Este convite é de outro ambiente. Entre com o acesso dele.'); return; }
+    if (r.queue_id) { ss.set('medup-dcall', r.queue_id); ui.d.pendingQ = r.queue_id; ui.role = 'd'; render(); }
+  }).catch(() => {});
+}

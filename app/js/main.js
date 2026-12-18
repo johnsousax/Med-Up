@@ -17,7 +17,7 @@ const roleOk = r => !isMember() || (AUTH && AUTH.role === 'gestao' ? r !== 'p' :
 (function linkDaChamada() {   // link do médico: ?w=…&v=medico&q=<chamada> abre direto na tela de chamada recebida
   const q = qs0.get('q');
   if (q && UUIDRE.test(q)) { ss.set('medup-dcall', q); const u = new URL(location.href); u.searchParams.delete('q'); history.replaceState(null, '', u); }
-  if (qs0.get('c')) { const u = new URL(location.href); u.searchParams.delete('c'); history.replaceState(null, '', u); }   // convite fica só na memória da aba
+  if (qs0.get('c') || PATH_C) { const u = new URL(location.href); u.searchParams.delete('c'); if (PATH_C) u.pathname = '/'; history.replaceState(null, '', u); }   // convite fica só na memória da aba
   ui.d.pendingQ = ss.get('medup-dcall');
   ui.p.restoreQ = ss.get('medup-pcall');
 })();
@@ -468,6 +468,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) updC
 (function boot() {
   const c = loadCache();
   if (c && Array.isArray(c.doctors)) { applyState(c); onData(); } else render();
-  pull(true);
+  pull(true); inviteWithSession();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
