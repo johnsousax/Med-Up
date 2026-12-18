@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## v0.4.4 — 18/12/2026 · Servidor de retransmissão ligado
+- Vídeo passa a usar o servidor de retransmissão (TURN) da Metered (`MEDUP_CONFIG.turn`): médico e paciente em redes diferentes (4G, 5G, outro Wi-Fi) se conectam.
+- Conta Metered da NexusUp, plano grátis de 500 MB/mês (o de 20 GB pede cartão para liberar). Uso e credenciais no painel dashboard.metered.ca.
+
 ## v0.4.3 — 18/12/2026 · Vídeo entre redes diferentes e iPhone
 - **Servidor de retransmissão (TURN) pronto para ligar:** `MEDUP_CONFIG.turnApi` busca as credenciais (Metered) e os dois lados passam a usar. Sem ele, aparelhos em redes diferentes (4G com NAT da operadora × Wi-Fi) muitas vezes não se conectam. Falta só a chave da conta grátis.
 - Início do vídeo do médico protegido contra erro (antes travava em "Preparando câmera…" se o aparelho recusasse algo).
