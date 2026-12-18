@@ -9,9 +9,35 @@ const RTC = { p: null, d: null, tries: {} };
 const MEDIA = { p: null, d: null };
 const rtcRow = qid => (D && D.rtc ? D.rtc.find(r => r.queue_id === qid) : null);
 const rtcSupported = () => !!(window.RTCPeerConnection && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-function iceServers() {
-  return [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }].concat(MEDUP_CONFIG.turn ? [MEDUP_CONFIG.turn] : []);
+/* Servidores para os aparelhos se acharem. STUN resolve quando os dois estão em redes "abertas";
+   em redes diferentes (4G com NAT da operadora) quase sempre precisa de retransmissão (TURN).
+   TURN vem de MEDUP_CONFIG.turn (fixo) ou MEDUP_CONFIG.turnApi (endereço que devolve as credenciais, ex.: Metered). */
+const STUN = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
+const ICE = { list: null, p: null, at: 0, ok: false };
+const iceBase = () => STUN.concat(MEDUP_CONFIG.turn ? [].concat(MEDUP_CONFIG.turn) : []);
+function loadIce() {
+  if (!MEDUP_CONFIG.turnApi) { if (!ICE.list) { ICE.list = iceBase(); ICE.p = Promise.resolve(ICE.list); } return ICE.p; }
+  if (ICE.p && Date.now() - ICE.at < (ICE.ok ? 3600e3 : 60e3)) return ICE.p;   // renova as credenciais a cada hora
+  const ctl = window.AbortController ? new AbortController() : null, to = setTimeout(() => { if (ctl) ctl.abort(); }, 4000);
+  ICE.at = Date.now();
+  ICE.p = fetch(MEDUP_CONFIG.turnApi, ctl ? { signal: ctl.signal } : {}).then(r => (r.ok ? r.json() : [])).catch(() => [])
+    .then(extra => { clearTimeout(to); extra = Array.isArray(extra) ? extra : (extra && extra.iceServers) || []; ICE.ok = extra.length > 0; ICE.list = iceBase().concat(extra); return ICE.list; });
+  return ICE.p;
 }
+const iceServers = () => ICE.list || iceBase();
+/* quantos caminhos de rede cada lado ofereceu (host = rede local, srflx = internet direta, relay = retransmissão) */
+function candTypes(sdp) {
+  const t = { host: 0, srflx: 0, prflx: 0, relay: 0 };
+  String(sdp || '').replace(/a=candidate:[^\r\n]* typ (host|srflx|prflx|relay)/g, (m, k) => { t[k]++; return m; });
+  return t;
+}
+/* descrição pronta para o banco (coluna de até 18 mil caracteres): se o aparelho gerar muitos caminhos, tira os TCP */
+function packDesc(desc) {
+  let sdp = desc.sdp;
+  if (sdp.length > 14000) sdp = sdp.split('\r\n').filter(l => !(l.indexOf('a=candidate:') === 0 && / tcp /i.test(l))).join('\r\n');
+  return { type: desc.type, sdp };
+}
+const devInfo = () => navigator.userAgent.slice(0, 160);
 async function getMedia(side) {
   const m = MEDIA[side];
   if (m && m.getTracks().some(t => t.readyState === 'live')) return m;
@@ -33,7 +59,7 @@ function waitIce(pc) {
   });
 }
 function newSession(side, qid) {
-  const s = { side, qid, pc: new RTCPeerConnection({ iceServers: iceServers() }), remote: new MediaStream(), state: 'preparando', err: null, n: null, applied: false };
+  const s = { side, qid, pc: new RTCPeerConnection({ iceServers: iceServers(), bundlePolicy: 'max-bundle' }), remote: new MediaStream(), state: 'preparando', err: null, n: null, applied: false };
   s.pc.ontrack = e => { if (!s.remote.getTracks().includes(e.track)) s.remote.addTrack(e.track); attachVideos(); };
   s.pc.onconnectionstatechange = () => {
     s.state = s.pc.connectionState;
@@ -41,7 +67,12 @@ function newSession(side, qid) {
       s.err = 'O vídeo não conectou nesta rede. Tentando de novo…';
       const t = RTC.tries[qid] = (RTC.tries[qid] || 0) + 1;     // médico tenta sozinho até 3 vezes
       if (side === 'd' && t <= 3) setTimeout(() => { if (RTC.d === s) rtcStartDoctor(qid); }, 2500);
-      else s.err = 'O vídeo não conectou nesta rede. Toque em Reconectar ou teste no mesmo Wi-Fi.';
+      else {
+        const a = candTypes(s.pc.localDescription && s.pc.localDescription.sdp), b = candTypes(s.pc.remoteDescription && s.pc.remoteDescription.sdp);
+        s.err = !a.relay && !b.relay
+          ? 'O vídeo não passou entre as duas redes (ex.: 4G e Wi-Fi de casa). Falta o servidor de retransmissão. No mesmo Wi-Fi funciona.'
+          : 'O vídeo não conectou nesta rede. Toque em Reconectar.';
+      }
     }
     if (s.state === 'connected') { s.err = null; RTC.tries[qid] = 0; }
     rtcStatusPaint(); attachVideos();
@@ -56,18 +87,24 @@ function rtcStop(side, keepMedia) {
 /* médico: cria a oferta */
 async function rtcStartDoctor(qid) {
   if (!rtcSupported()) return;
+  const tok = RTC.dTok = (RTC.dTok || 0) + 1;
+  await loadIce();
+  if (RTC.dTok !== tok) return;
   rtcStop('d', true);
   const s = newSession('d', qid);
   let media = null;
   try { media = await getMedia('d'); } catch (e) { s.err = 'Câmera e microfone bloqueados. Libere nas permissões do navegador.'; }
   if (RTC.d !== s) return;
-  if (media) media.getTracks().forEach(t => s.pc.addTrack(t, media));
-  else { s.pc.addTransceiver('video', { direction: 'recvonly' }); s.pc.addTransceiver('audio', { direction: 'recvonly' }); }
-  await s.pc.setLocalDescription(await s.pc.createOffer());
-  await waitIce(s.pc);
+  try {
+    if (media) media.getTracks().forEach(t => s.pc.addTrack(t, media));
+    else { s.pc.addTransceiver('video', { direction: 'recvonly' }); s.pc.addTransceiver('audio', { direction: 'recvonly' }); }
+    await s.pc.setLocalDescription(await s.pc.createOffer());
+    await waitIce(s.pc);
+  } catch (e) { console.warn('MedUp vídeo:', e); if (RTC.d === s) { s.err = 'Não foi possível iniciar o vídeo neste aparelho. Toque em Reconectar.'; rtcStatusPaint(); } return; }
   if (RTC.d !== s) return;
+  const desc = packDesc(s.pc.localDescription);
   s.n = newId(); s.state = 'aguardando o paciente';
-  put('medup_rtc', { id: qid, queue_id: qid, offer: JSON.stringify({ n: s.n, sdp: s.pc.localDescription }), answer: null });
+  put('medup_rtc', { id: qid, queue_id: qid, offer: JSON.stringify({ n: s.n, sdp: desc, net: candTypes(desc.sdp), dev: devInfo() }), answer: null });
   attachVideos(); rtcStatusPaint();
 }
 /* paciente: responde à oferta */
@@ -87,7 +124,8 @@ async function rtcAnswer(qid, row) {
     await waitIce(s.pc);
   } catch (e) { console.warn('MedUp vídeo:', e); s.err = 'Não foi possível iniciar o vídeo.'; s.busy = false; rtcStatusPaint(); return; }
   if (RTC.p !== s) return;
-  put('medup_rtc', { id: row.id, answer: JSON.stringify({ n: o.n, sid: s.sid, sdp: s.pc.localDescription }) });
+  const desc = packDesc(s.pc.localDescription);
+  put('medup_rtc', { id: row.id, answer: JSON.stringify({ n: o.n, sid: s.sid, sdp: desc, net: candTypes(desc.sdp), dev: devInfo() }) });
   s.busy = false; s.state = 'conectando'; attachVideos(); rtcStatusPaint();
 }
 /* roda a cada segundo: liga as pontas conforme o banco */
@@ -107,7 +145,8 @@ async function rtcTick() {
   }
   else if (MEDIA.d && ui.d.s !== 'call') rtcStop('d');
   const q = ui.p.curQ && D.queue.find(x => x.id === ui.p.curQ);
-  if (q && q.status === 'em_consulta') { const row = rtcRow(q.id); if (row && row.offer) rtcAnswer(q.id, row); }
+  if (q && ['aguardando', 'em_consulta'].includes(q.status)) loadIce();          // já deixa a retransmissão pronta
+  if (q && q.status === 'em_consulta') { const row = rtcRow(q.id); if (row && row.offer && ICE.list) rtcAnswer(q.id, row); }
   else if ((!q || ['finalizada', 'cancelada'].includes(q.status)) && (RTC.p || MEDIA.p)) rtcStop('p');
 }
 const RTC_TXT = { preparando: 'Preparando câmera…', 'aguardando o paciente': 'Aguardando o paciente entrar…', new: 'Conectando vídeo…', conectando: 'Conectando vídeo…', connecting: 'Conectando vídeo…', connected: 'Vídeo conectado', disconnected: 'Conexão instável…', failed: 'Vídeo não conectou', closed: 'Chamada encerrada' };

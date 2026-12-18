@@ -8,6 +8,7 @@ const MEDUP_CONFIG = {
   supabaseUrl: 'https://xrejrjdlsvlnjrravlxd.supabase.co',
   supabaseKey: 'sb_publishable_ehwQaL_ecVpLMMEtLuDjPg_i4xNwL41',
   pollMs: 3000,
-  turn: null,        // servidor de retransmissão do vídeo (produção): { urls: 'turn:…', username: '…', credential: '…' }
-  version: '0.4.2'
+  turn: null,        // servidor de retransmissão do vídeo, fixo: { urls: 'turn:…', username: '…', credential: '…' }
+  turnApi: null,     // ou endereço que devolve as credenciais (Metered: 'https://<app>.metered.live/api/v1/turn/credentials?apiKey=…')
+  version: '0.4.3'
 };

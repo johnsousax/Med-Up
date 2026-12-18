@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## v0.4.3 — 18/12/2026 · Vídeo entre redes diferentes e iPhone
+- **Servidor de retransmissão (TURN) pronto para ligar:** `MEDUP_CONFIG.turnApi` busca as credenciais (Metered) e os dois lados passam a usar. Sem ele, aparelhos em redes diferentes (4G com NAT da operadora × Wi-Fi) muitas vezes não se conectam. Falta só a chave da conta grátis.
+- Início do vídeo do médico protegido contra erro (antes travava em "Preparando câmera…" se o aparelho recusasse algo).
+- Oferta de vídeo menor (`max-bundle` e corte de caminhos TCP se passar de 14 mil caracteres), para caber na coluna do banco em iPhone com muitas redes.
+- Cada lado grava no banco o tipo de rede que ofereceu (`net`) e o aparelho (`dev`): dá para ver depois por que uma chamada não conectou.
+- Mensagem clara quando o vídeo não passa entre as redes.
+- Link aberto dentro do Instagram/Facebook ou em navegador sem vídeo: botão **Abrir no Safari** (iPhone) ou **Abrir no Chrome** (Android), já com a chamada.
+- CSP libera `https://*.metered.live`.
+
 ## v0.4.2 — 18/12/2026 · Link do médico na tela, com WhatsApp e Copiar
 - **O link volta a aparecer na tela de chamada**, num campo que dá para tocar, selecionar e copiar à mão.
 - **Botão WhatsApp:** abre o WhatsApp já com a mensagem e o link; é só escolher o médico e enviar.

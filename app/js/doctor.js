@@ -168,14 +168,18 @@ function viewD() {
 /* chamada recebida: aberta pelo link do médico ou ao voltar para a aba */
 function sDIncoming(q) {
   if (!q) return `<div class="call inc"><div class="incw"><div class="spin"></div><h2 style="font-size:20px">Abrindo a chamada…</h2></div></div>`;
-  const em = q.status === 'em_consulta', inApp = /Instagram|FBAN|FBAV|FB_IAB|Line\/|TikTok|musical_ly/i.test(navigator.userAgent);
+  const ua = navigator.userAgent, em = q.status === 'em_consulta', inApp = /Instagram|FBAN|FBAV|FB_IAB|Line\/|TikTok|musical_ly/i.test(ua);
+  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), android = /Android/i.test(ua);
+  const link = shareLink('&v=medico&q=' + q.id);
+  const sair = !(inApp || !rtcSupported()) ? '' : ios ? `<a class="incopen" href="${esc('x-safari-' + link)}">Abrir no Safari</a>`
+    : android ? `<a class="incopen" href="${esc('intent://' + link.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end')}">Abrir no Chrome</a>` : '';
   return `<div class="call inc"><div class="incw">
    <div class="incl">${em ? 'Consulta em andamento' : 'Chamada do plantão 24h'}</div>
    <div class="incav">${esc(q.patient_name[0])}</div>
    <h2 style="font-size:27px">${esc(q.patient_name)}</h2>
    <div style="color:#b9c7f3">${esc(q.symptom)} · ${esc(q.since_label)}</div>
    ${em && q.auto ? '<div class="incn">Estava em atendimento simulado. Ao entrar, o vídeo de verdade começa.</div>' : ''}
-   ${inApp ? '<div class="incn w">Você abriu dentro de outro app. Para câmera e microfone, toque em ⋯ e escolha “Abrir no navegador”.</div>' : !rtcSupported() ? '<div class="incn w">Este navegador não faz videochamada. Abra o link no Chrome ou no Safari.</div>' : ''}
+   ${inApp ? '<div class="incn w">Você abriu dentro de outro app. Para câmera e microfone, toque em ⋯ e escolha “Abrir no navegador”.</div>' : !rtcSupported() ? '<div class="incn w">Este navegador não faz videochamada. Abra o link no Chrome ou no Safari.</div>' : ''}${sair}
   </div>
   <div class="incb"><button class="no" data-a="d-later">${I('end')}<span>Agora não</span></button><button class="yes" data-a="${em ? 'd-join' : 'd-accept'}" data-id="${q.id}">${I('video')}<span>${em ? 'Entrar' : 'Atender'}</span></button></div></div>`;
 }

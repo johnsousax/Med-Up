@@ -373,3 +373,4 @@ tr.today td{background:#F3F6FF}
 .vtip .grid2 .btn{width:100%}
 .vtip .simb{display:block;margin:12px auto 2px;background:none}
 .vtip .btn.ghost{background:#fff;border:1px solid rgba(31,91,255,.2)}
+.incopen{display:inline-block;margin-top:14px;padding:11px 20px;border-radius:14px;background:#fff;color:var(--blue);font-weight:700;font-size:15px;text-decoration:none}

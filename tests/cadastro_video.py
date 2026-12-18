@@ -27,6 +27,12 @@ with sync_playwright() as p:
         c.route('**/fonts.googleapis.com/**', lambda r: r.abort()); c.route('**/fonts.gstatic.com/**', lambda r: r.abort())
         c.route('https://xrejrjdlsvlnjrravlxd.supabase.co/rest/v1/rpc/*', mock.handle)
         c.route('https://viacep.com.br/ws/**', viacep)
+        # servidor de retransmissão (TURN) simulado: o app busca as credenciais por chave, como na Metered
+        def cfg(route):
+            r = route.fetch(); route.fulfill(response=r, body=r.text() + "\nMEDUP_CONFIG.turnApi = 'https://medup-teste.metered.live/api/v1/turn/credentials?apiKey=teste';\n")
+        c.route('**/js/config.js*', cfg)
+        c.route('https://medup-teste.metered.live/**', lambda r: r.fulfill(status=200, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'},
+                body=json.dumps([{'urls': 'turn:127.0.0.1:3478', 'username': 'teste', 'credential': 'teste'}])))
         return c
     cp, cd = ctx_new(), ctx_new()
     pp = cp.new_page(); pd = cd.new_page()
@@ -109,6 +115,16 @@ with sync_playwright() as p:
     print('estado', pd.evaluate("RTC.d&&RTC.d.state"), pp.evaluate("RTC.p&&RTC.p.state"), 'vídeo', pd.evaluate("(document.getElementById('rv-d')||{}).videoWidth"), pp.evaluate("(document.getElementById('rv-p')||{}).videoWidth"))
     print('status', pd.inner_text('.rtcst'), '|', pp.inner_text('.rtcst'))
     assert ok_d and ok_p, 'vídeo não conectou'
+    # os dois lados usaram a retransmissão configurada e gravaram o diagnóstico da rede
+    for pg, sd in ((pd, 'd'), (pp, 'p')):
+        urls = pg.evaluate(f"JSON.stringify(RTC.{sd}.pc.getConfiguration().iceServers.map(x => x.urls))")
+        assert 'turn:127.0.0.1:3478' in urls, (sd, urls)
+    rrow = [r for r in mock.DB[WS]['rtc'] if r.get('answer')][-1]
+    off, ans = json.loads(rrow['offer']), json.loads(rrow['answer'])
+    assert off['net']['host'] >= 1 and ans['net']['host'] >= 1 and 'Mozilla' in off['dev'], (off['net'], ans['net'])
+    print('rede oferta', off['net'], 'resposta', ans['net'], 'tamanho', len(rrow['offer']), len(rrow['answer']))
+    big = pp.evaluate(r"""(() => { const l = packDesc({ type: 'offer', sdp: 'v=0\r\n' + 'a=candidate:1 1 tcp 1 10.0.0.1 9 typ host tcptype active\r\n'.repeat(300) + 'a=candidate:2 1 udp 1 10.0.0.1 5000 typ host\r\n' }); return [l.sdp.includes(' tcp '), l.sdp.includes(' udp '), l.sdp.length]; })()""")
+    assert big[0] is False and big[1] is True and big[2] < 200, big
     # médico recarrega a página no meio da chamada: volta para a chamada com 1 toque e reconecta
     pd.reload(); pd.wait_for_timeout(1500)
     assert pd.locator('.call.inc [data-a="d-join"]').count() == 1, ('não voltou para a chamada', pd.inner_text('#stage')[:300])
