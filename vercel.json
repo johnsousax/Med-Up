@@ -37,12 +37,36 @@
           "value": "no-cache"
         }
       ]
+    },
+    {
+      "source": "/download/(.*)\\.apk",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/vnd.android.package-archive"
+        },
+        {
+          "key": "Content-Disposition",
+          "value": "attachment; filename=\"MedUp.apk\""
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
     }
   ],
   "rewrites": [
     {
       "source": "/c/:code",
       "destination": "/index.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/apk",
+      "destination": "/download/MedUp.apk",
+      "permanent": false
     }
   ]
 }

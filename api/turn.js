@@ -10,7 +10,7 @@ const VIDA = 48 * 3600;               // segundos
 const TROCA = 24 * 3600;              // reemite quando a mais nova passa disso
 const PROPAGA = 150;                  // segundos até a credencial nova valer
 
-const ORIGENS = [/^https:\/\/medup-eight\.vercel\.app$/, /^https:\/\/medup-[a-z0-9-]+\.vercel\.app$/, /^http:\/\/localhost(:\d+)?$/];
+const ORIGENS = [/^https:\/\/medup-eight\.vercel\.app$/, /^https:\/\/medup-[a-z0-9-]+\.vercel\.app$/, /^http:\/\/localhost(:\d+)?$/, /^https:\/\/localhost$/];   // o último é o app Android (Capacitor)
 
 function origemOk(req) {
   const o = req.headers.origin || '';
@@ -50,6 +50,9 @@ async function credencial(dom, key, agora) {
 
 module.exports = async function handler(req, res) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  const o = req.headers.origin || '';
+  if (o && ORIGENS.some(rx => rx.test(o))) { res.setHeader('Access-Control-Allow-Origin', o); res.setHeader('Vary', 'Origin'); }
+  if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }
   if (req.method !== 'GET') { res.statusCode = 405; return res.end('[]'); }
   if (!origemOk(req)) { res.statusCode = 403; return res.end(JSON.stringify({ message: 'origem não permitida' })); }
   const dom = process.env.METERED_DOMAIN, key = process.env.METERED_SECRET_KEY;

@@ -318,7 +318,7 @@ function sPDoc() {
 }
 function sPPerfil() {
   const P = planBy(planCode()), s = mainSub(), acc = myAccount();
-  const perm = 'Notification' in window ? Notification.permission : 'indisponível';
+  const perm = NATIVE ? NAT.perm : 'Notification' in window ? Notification.permission : 'indisponível';
   return `<div class="body"><div class="pad" style="padding-top:6px"><h2>Perfil</h2>
  <div class="card row" style="margin-top:16px"><div class="av ini" style="width:56px;height:56px;font-size:20px">${esc(me().name.split(' ').map(x => x[0]).slice(0, 2).join(''))}</div><div><h3 style="font-size:18px">${esc(me().name)}</h3><div class="muted sm">${acc ? esc(acc.email || acc.phone || '') : 'marina@exemplo.com'}</div></div></div>
  ${acc ? `<div class="card sm" style="margin-top:12px;line-height:1.6"><div class="muted xs">MEU CADASTRO</div>

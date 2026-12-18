@@ -52,6 +52,7 @@ python3 tests/receituario.py 390 844 m
 python3 tests/auditoria.py 1400 900 d      # regressão da auditoria (fila, gravação recusada, XSS, atualização)
 python3 tests/auditoria.py 390 844 m
 node tests/api_turn.test.js                  # rota /api/turn (credencial temporária do vídeo)
+python3 tests/nativo.py                      # modo APK: alarmes do Android simulados (agendar, Tomei, adiar, teste)
 ```
 O teste usa um banco simulado (`tests/mock_banco.py`) e falha se algum fluxo quebrar.
 
@@ -59,3 +60,9 @@ O teste usa um banco simulado (`tests/mock_banco.py`) e falha se algum fluxo que
 1. `git push` na branch `main` de `johnsousax/Med-Up`.
 2. Vercel (time `team_DQIq9yASIWuY62n32iKiSj2J`, projeto `medup`): criar deployment de produção com `gitSource` `{type: "github", org: "johnsousax", repo: "Med-Up", ref: "main", sha: <commit>}`. O `vercel.json` já aponta a pasta `app/`.
 3. Conferir que o deployment ficou `READY` com o alias `medup-eight.vercel.app` e abrir `/js/config.js` para ver a versão nova.
+
+## App Android (APK)
+- Casca Capacitor 8 em `mobile/` (versões fixas). Alarme de remédio nativo em `app/js/nativo.js`; toque em `mobile/android/app/src/main/res/raw/medup_toque.ogg` e `app/som/`. Ver `docs/15-app-android-alarme.md`.
+- No APK o app roda em `https://localhost`: links públicos e `/api` usam `SITE` (nunca `location.origin`). `api/turn.js` aceita a origem `https://localhost` com CORS.
+- Push no `main` com mudança em `app/` ou `mobile/` → GitHub Actions gera o APK no ramo `apk`. Copiar para `app/download/MedUp.apk` (não dispara outro build) e publicar: link **medup-eight.vercel.app/apk**.
+- Chave de assinatura nunca no repositório (público).

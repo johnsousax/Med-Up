@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">MedUp</string>
+    <string name="title_activity_main">MedUp</string>
+    <string name="package_name">company.nexusup.medup</string>
+    <string name="custom_url_scheme">company.nexusup.medup</string>
+</resources>

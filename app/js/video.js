@@ -20,7 +20,7 @@ function loadIce() {
   if (ICE.p && Date.now() - ICE.at < (ICE.ok ? 3600e3 : 60e3)) return ICE.p;   // renova as credenciais a cada hora
   const ctl = window.AbortController ? new AbortController() : null, to = setTimeout(() => { if (ctl) ctl.abort(); }, 4000);
   ICE.at = Date.now();
-  ICE.p = fetch(MEDUP_CONFIG.turnApi, ctl ? { signal: ctl.signal } : {}).then(r => (r.ok ? r.json() : [])).catch(() => [])
+  ICE.p = fetch((NATIVE ? SITE : '') + MEDUP_CONFIG.turnApi, ctl ? { signal: ctl.signal } : {}).then(r => (r.ok ? r.json() : [])).catch(() => [])
     .then(extra => { clearTimeout(to); extra = Array.isArray(extra) ? extra : (extra && extra.iceServers) || []; ICE.ok = extra.length > 0; ICE.list = iceBase().concat(extra); return ICE.list; });
   return ICE.p;
 }

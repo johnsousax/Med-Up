@@ -170,7 +170,7 @@ function sDIncoming(q) {
   if (!q) return `<div class="call inc"><div class="incw"><div class="spin"></div><h2 style="font-size:20px">Abrindo a chamada…</h2></div></div>`;
   const ua = navigator.userAgent, em = q.status === 'em_consulta', inApp = /Instagram|FBAN|FBAV|FB_IAB|Line\/|TikTok|musical_ly/i.test(ua);
   const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), android = /Android/i.test(ua);
-  const link = isMember() ? location.origin + '/?v=medico&q=' + q.id : shareLink('&v=medico&q=' + q.id);   // médico convidado não tem a chave
+  const link = isMember() ? SITE + '/?v=medico&q=' + q.id : shareLink('&v=medico&q=' + q.id);   // médico convidado não tem a chave
   const sair = !(inApp || !rtcSupported()) ? '' : ios ? `<a class="incopen" href="${esc('x-safari-' + link)}">Abrir no Safari</a>`
     : android ? `<a class="incopen" href="${esc('intent://' + link.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end')}">Abrir no Chrome</a>` : '';
   return `<div class="call inc"><div class="incw">

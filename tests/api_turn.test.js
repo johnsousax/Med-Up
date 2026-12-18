@@ -71,6 +71,12 @@ async function chama(headers = { origin: 'https://medup-eight.vercel.app' }) {
   assert.strictEqual((await chama({ origin: 'https://site-estranho.com' })).statusCode, 403);
   assert.strictEqual((await chama({})).statusCode, 403);
   assert.strictEqual((await chama({ referer: 'https://medup-eight.vercel.app/?w=x' })).statusCode, 200);
+  // app Android (Capacitor, https://localhost): aceito e com CORS; outro site não recebe o cabeçalho
+  metered([]); r = await chama({ origin: 'https://localhost' });
+  assert.strictEqual(r.statusCode, 200); assert.strictEqual(r.h['Access-Control-Allow-Origin'], 'https://localhost');
+  metered([]); r = await chama({ origin: 'https://site-estranho.com' });
+  assert.ok(!r.h['Access-Control-Allow-Origin'], 'CORS liberado para site estranho');
+  metered([]); r = await chama({ origin: 'https://localhost.evil.com' }); assert.strictEqual(r.statusCode, 403);
 
   // 7) sem variáveis de ambiente: erro claro
   delete process.env.METERED_SECRET_KEY;

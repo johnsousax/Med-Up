@@ -109,7 +109,7 @@ function onData() {
   }
   if (!roleOk(ui.role)) ui.role = 'd';
   memberProfile();
-  checkAlarms(); softRender();
+  checkAlarms(); softRender(); natSync();
 }
 function onNet() { const s = $('#side'); if (s && D) { const n = s.querySelector('.netl'); if (n) n.outerHTML = netLine(); } }
 
@@ -121,9 +121,12 @@ function beep() {
     [0, .28, .56].forEach((t, i) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = i === 2 ? 1046 : 880; g.gain.setValueAtTime(.0001, c.currentTime + t); g.gain.exponentialRampToValueAtTime(.18, c.currentTime + t + .02); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + t + .22); o.connect(g); g.connect(c.destination); o.start(c.currentTime + t); o.stop(c.currentTime + t + .25); });
   } catch (e) {}
 }
+function toque() {   // o toque do MedUp (som/medup-toque.m4a); sem áudio liberado, cai no bipe
+  try { const a = ui._toque || (ui._toque = new Audio('som/medup-toque.m4a')); a.currentTime = 0; const pr = a.play(); if (pr && pr.catch) pr.catch(() => beep()); } catch (e) { beep(); }
+}
 function openAlarm(m, t) {
   ui.p.alarm = { m: m.id, t }; ui.p.sheet = 'alarm';
-  if (ui.role === 'p') beep();
+  if (ui.role === 'p' && !NATIVE) toque();   // no APK quem toca é o alarme do Android
   try { if ('Notification' in window && Notification.permission === 'granted' && document.hidden) new Notification('MedUp · hora do remédio', { body: m.name + ' ' + (m.dose || '') + ' às ' + hm(t), icon: 'icon-192.png' }); } catch (e) {}
 }
 function checkAlarms() {
@@ -304,8 +307,10 @@ function act(a, d, el) {
       else localToast('p', v === 'tomei' ? 'Dose registrada. Muito bem!' : v === 'adiada' ? 'Vou lembrar de novo em 15 minutos.' : 'Dose marcada como pulada.');
       if (p.sheet === 'alarm') p.sheet = null; ui._keepScroll = true; render(); break;
     }
-    case 'alarm-test': { const n = dosesOn(today()).filter(x => x.sched <= Date.now() && !['tomei', 'pulada'].includes(x.state)).slice(-1)[0] || nextDose() || (myMeds()[0] && { med: myMeds()[0], sched: at(today(), myMeds()[0].times[0] || '08:00').getTime() }); if (!n) { localToast('p', 'Cadastre um remédio primeiro.'); render(); break; } openAlarm(n.med, n.sched); render(); break; }
+    case 'alarm-test': if (NATIVE) { const n = dosesOn(today()).concat(dosesOn(ymd(addDays(new Date(), 1)))).find(x => x.sched > Date.now()) || (myMeds()[0] && { med: myMeds()[0], sched: Date.now() }); if (!n) { localToast('p', 'Cadastre um remédio primeiro.'); render(); break; } natTest(n.med, n.sched); break; }
+    { const n = dosesOn(today()).filter(x => x.sched <= Date.now() && !['tomei', 'pulada'].includes(x.state)).slice(-1)[0] || nextDose() || (myMeds()[0] && { med: myMeds()[0], sched: at(today(), myMeds()[0].times[0] || '08:00').getTime() }); if (!n) { localToast('p', 'Cadastre um remédio primeiro.'); render(); break; } openAlarm(n.med, n.sched); render(); break; }
     case 'notif-perm':
+      if (NATIVE) { natAsk().then(ok => { localToast(ui.role, ok ? 'Alarme de remédio ativado neste celular.' : 'Sem permissão. Ative em Configurações > Apps > MedUp > Notificações.'); render(); }); break; }
       if (!('Notification' in window)) { localToast(ui.role, 'Este navegador não permite alertas. No app final eles chegam como notificação do celular.'); render(); break; }
       Notification.requestPermission().then(r => { localToast(ui.role, r === 'granted' ? 'Alertas ativados neste aparelho.' : 'Alertas não autorizados no navegador.'); render(); }); break;
     case 'med-new': openMedForm(d.pre ? Object.assign({ source: 'assistente' }, d.pre) : null); render(); break;
@@ -457,6 +462,7 @@ function updSafe() {
 }
 function updTry() { if (UPD.v && UPD.v !== MEDUP_CONFIG.version && updSafe()) location.reload(); }
 function updCheck() {
+  if (NATIVE) { natUpdCheck(); return; }
   if (!location.protocol.startsWith('http')) return;
   fetch('js/config.js?u=' + Date.now(), { cache: 'no-store' }).then(r => (r.ok ? r.text() : '')).then(t => {
     const m = /version:\s*'([^']+)'/.exec(t); if (m) { UPD.v = m[1]; updTry(); }
@@ -469,5 +475,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) updC
   const c = loadCache();
   if (c && Array.isArray(c.doctors)) { applyState(c); onData(); } else render();
   pull(true); inviteWithSession();
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (!NATIVE && 'serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (NATIVE) natSetup();
 })();

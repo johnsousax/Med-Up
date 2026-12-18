@@ -1,0 +1,66 @@
+# MedUp — gera o APK Android (Capacitor) a cada mudança no app e publica no ramo "apk".
+# A chave de assinatura NÃO fica no repositório (que é público): é criada aqui na primeira vez
+# e guardada no cache privado do GitHub Actions, para os próximos APKs instalarem por cima.
+name: APK Android
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', 'mobile/**', '.github/workflows/apk.yml', '!app/download/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: apk
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Chave de assinatura (cache privado do Actions)
+        uses: actions/cache@v4
+        with:
+          path: ~/.medup-key
+          key: medup-keystore-v1
+      - name: Criar a chave na primeira vez
+        run: |
+          if [ ! -f ~/.medup-key/medup.keystore ]; then
+            mkdir -p ~/.medup-key
+            P=$(openssl rand -hex 24); printf '%s' "$P" > ~/.medup-key/pass
+            keytool -genkeypair -keystore ~/.medup-key/medup.keystore -storetype PKCS12 -alias medup \
+              -keyalg RSA -keysize 2048 -validity 10000 -storepass "$P" -keypass "$P" \
+              -dname "CN=MedUp, O=NexusUp Company, L=Sao Luis, ST=MA, C=BR"
+          fi
+      - name: App web dentro do APK
+        working-directory: mobile
+        run: npm ci && npm run sync
+      - name: Compilar APK assinado
+        working-directory: mobile/android
+        run: |
+          export MEDUP_KEYSTORE=$HOME/.medup-key/medup.keystore
+          export MEDUP_KEYSTORE_PASS=$(cat $HOME/.medup-key/pass)
+          export MEDUP_VERSION_CODE=$((100 + ${{ github.run_number }}))
+          export MEDUP_VERSION_NAME=$(sed -n "s/.*version: '\([^']*\)'.*/\1/p" ../../app/js/config.js)
+          chmod +x gradlew && ./gradlew --no-daemon assembleRelease
+          ls -la app/build/outputs/apk/release/
+      - name: Publicar no ramo apk
+        run: |
+          V=$(sed -n "s/.*version: '\([^']*\)'.*/\1/p" app/js/config.js)
+          mkdir -p /tmp/out && cp mobile/android/app/build/outputs/apk/release/app-release.apk /tmp/out/MedUp.apk
+          cd /tmp/out
+          printf '{"version":"%s","build":%s,"commit":"%s","sha256":"%s"}\n' "$V" "$((100 + ${{ github.run_number }}))" "${{ github.sha }}" "$(sha256sum MedUp.apk | cut -d' ' -f1)" > versao.json
+          git init -q && git checkout -q -b apk && git add . \
+            && git -c user.name="MedUp CI" -c user.email="ci@nexusup.company" commit -qm "APK $V (${{ github.sha }})" \
+            && git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MedUp-apk
+          path: /tmp/out/

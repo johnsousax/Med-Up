@@ -1,0 +1,10 @@
+{
+  "appId": "company.nexusup.medup",
+  "appName": "MedUp",
+  "webDir": "www",
+  "android": { "allowMixedContent": false, "backgroundColor": "#F7F4EF" },
+  "server": { "androidScheme": "https", "hostname": "localhost" },
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_stat_medup", "iconColor": "#1A4FF0", "sound": "medup_toque.ogg" }
+  }
+}

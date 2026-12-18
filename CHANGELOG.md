@@ -2,6 +2,16 @@
 
 
 
+
+## v0.7.0 — 18/12/2026 — App Android e alarme de remédio
+- APK Android (Capacitor 8): alarmes do próprio Android para cada dose dos próximos 7 dias, com o celular bloqueado, sem internet e com o app fechado.
+- Toque exclusivo do MedUp ("sobe e conversa"): 2 s no app, 20 s crescendo no alarme.
+- Notificação com "Tomei" e "Lembrar em 15 min"; tocar abre a tela do alarme.
+- "Testar alarme" no APK toca de verdade em 10 segundos.
+- Download em medup-eight.vercel.app/apk; build automático no GitHub Actions (ramo `apk`).
+- `/api/turn` aceita o app Android (CORS para `https://localhost`).
+- Teste novo: `tests/nativo.py`.
+
 ## v0.6.0 — 18/12/2026 — Identidade visual própria
 - Símbolo novo: o "+" que conversa (balão) com o ponto verde de "médico online".
 - Logotipo "medup" em Plus Jakarta Sans ExtraBold, "up" em Azul Plantão.

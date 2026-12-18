@@ -147,6 +147,7 @@ async function pull(force) {
 }
 /* grava uma linha (otimista: muda na tela na hora e envia ao banco em fila) */
 function put(table, row) {
+  if (NATIVE && /medications|dose_logs/.test(table)) setTimeout(natSync, 0);
   if (table === 'medup_workspaces') D.notif = row.notif;
   else {
     const arr = D[COL[table]]; const i = arr.findIndex(x => x.id === row.id);
@@ -187,7 +188,7 @@ function newWorkspace() {
 const QWAIT_MAX = 30 * 60000, QCALL_MAX = 3 * 3600000;
 const qLive = q => !!q && (q.status === 'aguardando' ? Date.now() - Date.parse(q.created_at) < QWAIT_MAX
   : q.status === 'em_consulta' ? Date.now() - Date.parse(q.started_at || q.created_at) < QCALL_MAX : false);
-const shareLink = (extra = '') => location.origin + location.pathname + '?w=' + WS + extra;   // link com a chave: só para o próprio dono
+const shareLink = (extra = '') => SITE + location.pathname + '?w=' + WS + extra;   // link com a chave: só para o próprio dono
 /* sessão de membro acabou (saiu, expirou ou o dono tirou o acesso): volta para a tela de login */
 function sessionEnded(msg) {
   setAuth(null); D = null; NET.pending = []; NET.err = null;
@@ -198,7 +199,7 @@ function sessionEnded(msg) {
 const INVS = {};
 function docInviteLink(q) {
   const v = INVS[q.id];
-  if (v && v.token && Date.now() - v.at < 20 * 3600000) return location.origin + '/c/' + v.token;   // o convite já sabe qual é a chamada
+  if (v && v.token && Date.now() - v.at < 20 * 3600000) return SITE + '/c/' + v.token;   // o convite já sabe qual é a chamada
   if (!v || (!v.busy && !v.token && Date.now() - v.at > 5000)) {
     INVS[q.id] = { busy: true, at: Date.now() };
     rpc('medup_invite', { p_key: WS, p_role: 'medico', p_queue: q.id })
@@ -210,7 +211,7 @@ function docInviteLink(q) {
 }
 async function memberInvite(role) {    // convite sem chamada (gestão chama médicos ou gestores)
   const r = await rpc('medup_invite', { p_key: WS, p_role: role, p_queue: null });
-  return location.origin + '/c/' + r.token;
+  return SITE + '/c/' + r.token;
 }
 
 /* ---------------- regras de negócio ---------------- */
