@@ -15,7 +15,7 @@ function sDHome() {
   const done = D.queue.filter(q => q.status === 'finalizada' && q.doctor_name === d.name && ymd(q.ended_at || q.created_at) === t).length + apptsOf(d, t).filter(a => a.status === 'realizada').length;
   const ap = apptsOf(d, t).filter(a => a.status !== 'cancelada'), sh = myShiftNow(d);
   return `<div class="body"><div class="pad" style="padding-top:6px">
- <div class="row sp"><button class="row" data-a="d-sheet" data-v="who" style="text-align:left"><div class="av" style="width:48px;height:48px">${DOC_AV}</div><div><div class="muted sm">${new Date().getHours() < 12 ? 'Bom dia' : new Date().getHours() < 18 ? 'Boa tarde' : 'Boa noite'},</div><h2 style="font-size:20px">${esc(d.name)}</h2></div></button>
+ <div class="row sp"><button class="row" data-a="d-sheet" data-v="who" style="text-align:left"><div class="av" style="width:48px;height:48px">${DOC_AV}</div><div><div class="muted sm">${brHour() < 12 ? 'Bom dia' : brHour() < 18 ? 'Boa tarde' : 'Boa noite'},</div><h2 style="font-size:20px">${esc(d.name)}</h2></div></button>
  <button data-a="d-avail" class="chip ${d.online ? 'g' : 'r'}" style="padding:9px 14px">${d.online ? '<span class="live"></span> Disponível' : 'Em pausa'}</button></div>
  ${sh ? `<div class="card row sm" style="margin-top:12px;background:var(--mist);border:0"><span class="live"></span><span style="flex:1">De plantão até ${hm(sh.ends_at)}</span></div>` : ''}
  <div class="grid2" style="margin-top:14px"><div class="card"><div class="muted xs">ATENDIMENTOS HOJE</div><div class="big2">${done}</div></div><div class="card"><div class="muted xs">NA FILA DO PLANTÃO</div><div class="big2">${aguard.length}</div></div></div>
@@ -129,9 +129,9 @@ function sDVisitas() {
  </div></div></div>${dTabs()}`;
 }
 function sDGanhos() {
-  const d = curDoc(), m = new Date().getMonth();
+  const d = curDoc(), m = ym(Date.now());
   const pl = 180 + D.queue.filter(q => q.status === 'finalizada' && q.doctor_name === d.name).length;
-  const ap = 64 + D.appointments.filter(a => a.doctor_id === d.id && a.status === 'realizada' && new Date(a.starts_at).getMonth() === m).length;
+  const ap = 64 + D.appointments.filter(a => a.doctor_id === d.id && a.status === 'realizada' && ym(a.starts_at) === m).length;
   const vi = 22 + D.visits.filter(v => v.status === 'concluida').length;
   const tot = pl * 45 + ap * 70 + vi * 250;
   return `<div class="body"><div class="pad" style="padding-top:6px"><h2>Ganhos</h2><p class="muted sm" style="margin-top:4px">Valores ilustrativos do mês. Repasse via Pix todo dia 5.</p>

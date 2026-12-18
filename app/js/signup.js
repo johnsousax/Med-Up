@@ -12,7 +12,7 @@ function cpfOk(v) {
   s = 0; for (let i = 0; i < 10; i++) s += +c[i] * (11 - i);
   return (s * 10) % 11 % 10 === +c[10];
 }
-const ageFrom = b => { const d = parseYmd(b), n = new Date(); let a = n.getFullYear() - d.getFullYear(); if (n.getMonth() < d.getMonth() || (n.getMonth() === d.getMonth() && n.getDate() < d.getDate())) a--; return a; };
+const ageFrom = b => { const [y, m, d] = String(b).slice(0, 10).split('-').map(Number), [Y, M, DD] = today().split('-').map(Number); let a = Y - y; if (M < m || (M === m && DD < d)) a--; return a; };
 const myAccount = () => { const m = me(); return (D.accounts || []).filter(a => a.patient_id === m.id).slice(-1)[0] || null; };
 const suNew = () => ({ name: '', cpf: '', birth: '', phone: '', email: '', cep: '', street: '', num: '', comp: '', district: '', city: '', uf: '', code: '', codeIn: '', cons: {}, err: {}, cepMsg: '' });
 

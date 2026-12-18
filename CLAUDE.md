@@ -17,6 +17,8 @@ Responder sempre em **português**. O dono do projeto é o Jon (NexusUp Company)
 - Textos que vêm do banco ou do usuário entram na tela sempre com `esc()`.
 - Identidade visual: azul `#1F5BFF`, grafite `#1A1B1F`, papel `#FAFAFC`, fonte Geist. Crédito "Desenvolvido por NexusUp Company — NexusUp.company" no rodapé.
 - Ao mudar arquivos do app, subir a versão em `js/config.js` e o nome do cache em `sw.js`.
+- Datas e horas sempre pelos helpers de `js/base.js` (`ymd`, `hm`, `ddmm`, `at`, `wday`, `ym`), que usam o horário de Brasília. Nunca `getHours()`/`getDay()` direto.
+- Segredos só em variáveis de ambiente da Vercel (ex.: `METERED_SECRET_KEY`, lida em `api/turn.js`), nunca no código.
 
 ## Regras do banco
 - Nunca mexer em tabelas do Katalogu.
@@ -44,6 +46,7 @@ python3 tests/receituario.py 1400 900 d      # receituário (criança e adulto)
 python3 tests/receituario.py 390 844 m
 python3 tests/auditoria.py 1400 900 d      # regressão da auditoria (fila, gravação recusada, XSS, atualização)
 python3 tests/auditoria.py 390 844 m
+node tests/api_turn.test.js                  # rota /api/turn (credencial temporária do vídeo)
 ```
 O teste usa um banco simulado (`tests/mock_banco.py`) e falha se algum fluxo quebrar.
 

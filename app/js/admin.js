@@ -47,7 +47,7 @@ function aEscala() {
   };
   return `<div class="card"><div class="row sp"><h3>Escala do plantão 24h · próximos 7 dias</h3><span class="chip">2 turnos de 12 h por dia</span></div>
  <div class="scrollx"><table class="esc" style="margin-top:10px"><tr><th>Dia</th><th>Dia · 07h–19h</th><th>Noite · 19h–07h</th></tr>
- ${days.map(dd => { const sh = D.shifts.filter(s => ymd(s.starts_at) === dd); return `<tr><td><b>${dayLabel(dd)}</b><div class="muted xs">${DOWL[parseYmd(dd).getDay()]}</div></td>${cell(sh.find(s => hm(s.starts_at) === '07:00'))}${cell(sh.find(s => hm(s.starts_at) === '19:00'))}</tr>`; }).join('')}</table></div>
+ ${days.map(dd => { const sh = D.shifts.filter(s => ymd(s.starts_at) === dd); return `<tr><td><b>${dayLabel(dd)}</b><div class="muted xs">${DOWL[wday(parseYmd(dd))]}</div></td>${cell(sh.find(s => hm(s.starts_at) === '07:00'))}${cell(sh.find(s => hm(s.starts_at) === '19:00'))}</tr>`; }).join('')}</table></div>
  <p class="muted xs" style="margin-top:10px">Turnos abertos e trocas pedidas pelos médicos aparecem em vermelho. Ao escalar, o médico vê o turno no app dele.</p></div>
  <div class="card"><h3>Plantonistas</h3><div class="scrollx"><table style="margin-top:6px"><tr><th>Médico</th><th>Turnos na semana</th><th>Status agora</th></tr>${pls.map(p => `<tr><td>${esc(p.name)}</td><td>${D.shifts.filter(s => s.doctor_id === p.id && days.includes(ymd(s.starts_at))).length}</td><td><span class="chip ${p.online ? 'g' : ''}">${p.online ? 'Online' : 'Offline'}</span></td></tr>`).join('')}</table></div></div>`;
 }

@@ -29,3 +29,8 @@ def handle(route):
         s['rev']+=1; body={'ok':True}
     else: body={}
     route.fulfill(status=200,content_type='application/json',body=json.dumps(body))
+
+# rota /api/turn da Vercel simulada (o servidor local de teste só serve arquivos estáticos)
+TURN_FAKE = [{'urls': 'turn:127.0.0.1:3478', 'username': 'teste', 'credential': 'teste'}]
+def api_turn(route):
+    route.fulfill(status=200, content_type='application/json', body=json.dumps(TURN_FAKE))

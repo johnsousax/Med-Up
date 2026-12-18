@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## v0.4.8 — 18/12/2026 · Credencial do vídeo no servidor e horário de Brasília
+- **`/api/turn` (Vercel):** devolve os servidores do vídeo com credencial temporária da Metered (48 h, reemitida a cada 24 h, como a Metered recomenda). A chave secreta fica nas variáveis de ambiente `METERED_DOMAIN` e `METERED_SECRET_KEY`; a credencial fixa saiu do código. Aceita só pedidos do próprio site. O service worker nunca guarda `/api/`.
+- **Horário de Brasília em tudo:** datas e horas (agenda, horários livres, lembretes, idade, mês dos limites) seguem America/Sao_Paulo, não o fuso do aparelho. Celular em Manaus ou em viagem vê as mesmas horas que o médico.
+- Testes: `tests/api_turn.test.js` (rotação simulada) e fusos São Paulo × Manaus × Lisboa em `tests/auditoria.py`.
+
 ## v0.4.7 — 18/12/2026 · Auditoria completa (ver AUDITORIA.md)
 - Chamadas abandonadas (30 min esperando ou 3 h em consulta) saem da fila do médico, da gestão e da posição dos outros pacientes; link antigo avisa que a chamada terminou.
 - Gravação recusada pelo banco aparece na tela e a mudança é desfeita (antes sumia em silêncio).

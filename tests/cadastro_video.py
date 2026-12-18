@@ -26,6 +26,7 @@ with sync_playwright() as p:
         c = b.new_context(viewport={'width': W, 'height': H}, timezone_id='America/Sao_Paulo', permissions=['camera', 'microphone', 'clipboard-read', 'clipboard-write'])
         c.route('**/fonts.googleapis.com/**', lambda r: r.abort()); c.route('**/fonts.gstatic.com/**', lambda r: r.abort())
         c.route('https://xrejrjdlsvlnjrravlxd.supabase.co/rest/v1/rpc/*', mock.handle)
+        c.route('**/api/turn*', mock.api_turn)
         c.route('https://viacep.com.br/ws/**', viacep)
         # servidor de retransmissão (TURN) simulado: o app busca as credenciais por chave, como na Metered
         def cfg(route):

@@ -14,12 +14,20 @@ const DOC_AV = '<svg viewBox="0 0 200 200"><use href="#doc-av"/></svg>';
 const DOW = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const DOWL = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const pad2 = n => String(n).padStart(2, '0');
-const ymd = d => { d = new Date(d); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
-const parseYmd = s => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); };
-const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
-const at = (day, hhmm) => { const d = typeof day === 'string' ? parseYmd(day) : new Date(day); const [h, m] = hhmm.split(':').map(Number); d.setHours(h, m, 0, 0); return d; };
-const hm = t => { const d = new Date(t); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
-const ddmm = t => { const d = new Date(t); return isNaN(d) ? '' : pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1); };
+/* Datas e horas sempre no horário de Brasília (America/Sao_Paulo: UTC−3 fixo, sem horário de verão desde 2019),
+   não no fuso do aparelho. Assim médico e paciente veem a mesma hora, mesmo com o celular em Manaus ou em viagem.
+   brt(t) devolve uma data cujos campos UTC são o relógio de Brasília. */
+const BR_OFF = 3 * 3600000;
+const brt = t => new Date(new Date(t).getTime() - BR_OFF);
+const ymd = d => { d = brt(d); return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate()); };
+const parseYmd = s => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return new Date(Date.UTC(y, m - 1, d) + BR_OFF); };   // 00:00 em Brasília
+const addDays = (d, n) => new Date(new Date(d).getTime() + n * 86400000);
+const at = (day, hhmm) => { const [h, m] = hhmm.split(':').map(Number); return new Date(parseYmd(typeof day === 'string' ? day : ymd(day)).getTime() + (h * 60 + m) * 60000); };
+const hm = t => { const d = brt(t); return pad2(d.getUTCHours()) + ':' + pad2(d.getUTCMinutes()); };
+const ddmm = t => { const d = brt(t); return isNaN(d) ? '' : pad2(d.getUTCDate()) + '/' + pad2(d.getUTCMonth() + 1); };
+const wday = t => brt(t).getUTCDay();                       // dia da semana em Brasília (0 = domingo)
+const ym = t => ymd(t).slice(0, 7);                         // mês em Brasília, 'AAAA-MM'
+const brHour = () => brt(Date.now()).getUTCHours();
 const toMin = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
 const fromMin = n => pad2(Math.floor(n / 60)) + ':' + pad2(n % 60);
 const mmss = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return pad2(Math.floor(s / 60)) + ':' + pad2(s % 60); };
@@ -28,7 +36,7 @@ const dayLabel = t => {
   const s = typeof t === 'string' && t.length === 10 ? t : ymd(t);
   if (s === today()) return 'Hoje';
   if (s === ymd(addDays(new Date(), 1))) return 'Amanhã';
-  const d = parseYmd(s); return DOW[d.getDay()] + ', ' + ddmm(d);
+  const d = parseYmd(s); return DOW[wday(d)] + ', ' + ddmm(d);
 };
 const ago = t => { const ts = Date.parse(t); if (isNaN(ts)) return 'agora'; const m = Math.round((Date.now() - ts) / 60000); if (m < 1) return 'agora'; if (m < 60) return 'há ' + m + ' min'; const h = Math.round(m / 60); if (h < 24) return 'há ' + h + ' h'; return ddmm(t); };
 
@@ -180,7 +188,7 @@ function busyRanges(docId, dayStr) {
   return out;
 }
 function freeSlots(doc, dayStr, kinds) {
-  const wd = parseYmd(dayStr).getDay(), busy = busyRanges(doc.id, dayStr), min = Date.now() + 30 * 60000, seen = {}, out = [];
+  const wd = wday(parseYmd(dayStr)), busy = busyRanges(doc.id, dayStr), min = Date.now() + 30 * 60000, seen = {}, out = [];
   D.rules.filter(r => r.doctor_id === doc.id && r.weekday === wd && kinds.includes(r.kind)).forEach(r => {
     const dur = KIND[r.kind].dur;
     for (let m = toMin(r.start_time); m + dur <= toMin(r.end_time); m += dur) {
@@ -203,7 +211,7 @@ function daysWithSlots(doc, kinds, n = 6) {
 const myAppts = () => { const f = familyNames(); return D.appointments.filter(a => f.includes(a.patient_name)); };
 const specIncludedLeft = () => {
   const inc = lim('specialist_included'); if (!inc) return 0;
-  const m = new Date(), used = myAppts().filter(a => a.kind === 'especialista' && a.status !== 'cancelada' && new Date(a.created_at).getMonth() === m.getMonth() && new Date(a.created_at).getFullYear() === m.getFullYear()).length;
+  const mes = ym(Date.now()), used = myAppts().filter(a => a.kind === 'especialista' && a.status !== 'cancelada' && ym(a.created_at) === mes).length;
   return Math.max(0, inc - used);
 };
 

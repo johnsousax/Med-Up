@@ -244,7 +244,7 @@ function sPBook() {
 }
 
 /* ---------- visita em casa ---------- */
-function visitsThisMonth() { const m = new Date(); return D.visits.filter(v => familyNames().includes(v.patient_name) && v.status !== 'cancelada' && new Date(v.created_at).getMonth() === m.getMonth() && new Date(v.created_at).getFullYear() === m.getFullYear()).length; }
+function visitsThisMonth() { const mes = ym(Date.now()); return D.visits.filter(v => familyNames().includes(v.patient_name) && v.status !== 'cancelada' && ym(v.created_at) === mes).length; }
 function sPVisit() {
   if (planCode() !== 'casa') return sPUpsell();
   const ds = ['Hoje'].concat([1, 2, 3, 4].map(i => dayLabel(addDays(new Date(), i)))), v = ui.p.vis, used = visitsThisMonth(), max = lim('visits_per_month');

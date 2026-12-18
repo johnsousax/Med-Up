@@ -16,6 +16,7 @@ with sync_playwright() as p:
     ctx=b.new_context(viewport={'width':W,'height':H},timezone_id='America/Sao_Paulo')
     ctx.route('**/fonts.googleapis.com/**',lambda r:r.abort()); ctx.route('**/fonts.gstatic.com/**',lambda r:r.abort())
     ctx.route('https://xrejrjdlsvlnjrravlxd.supabase.co/rest/v1/rpc/*',mock.handle)
+    ctx.route('**/api/turn*', mock.api_turn)
     pg=ctx.new_page(); pg.on('pageerror',lambda e:errs.append('PAGE '+str(e))); pg.on('console',lambda m: errs.append('CONSOLE '+m.text) if m.type=='error' else None)
     pg.goto('http://localhost:8790/?w=11111111-2222-4333-8444-555555555555'); pg.wait_for_timeout(1200)
     shot(pg,'01welcome')

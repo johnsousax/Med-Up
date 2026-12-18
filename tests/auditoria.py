@@ -17,6 +17,7 @@ with sync_playwright() as p:
     c = b.new_context(viewport={'width': W, 'height': H}, service_workers='block')
     c.route('**/fonts.g*/**', lambda r: r.abort())
     c.route('https://xrejrjdlsvlnjrravlxd.supabase.co/rest/v1/rpc/*', mock.handle)
+    c.route('**/api/turn*', mock.api_turn)
     pg = c.new_page()
     pg.on('pageerror', lambda e: errs.append('PAGE ' + str(e)))
     pg.on('console', lambda m: errs.append('CONSOLE ' + m.text) if m.type == 'error' and 'ERR_FAILED' not in m.text and 'status of 400' not in m.text else None)   # 400 = recusa simulada no item 2
@@ -85,6 +86,25 @@ with sync_playwright() as p:
     with pg.expect_navigation(timeout=15000):
         pg.evaluate("ui.p.curQ=null; ui.p.s='home'; updTry()")
     print('atualização sozinha: ok')
+
+    # 6) horário de Brasília em qualquer fuso: São Luís, Manaus (−1 h) e Lisboa (+3 h) veem as mesmas horas
+    def relogio(tz):
+        cx = b.new_context(viewport={'width': W, 'height': H}, timezone_id=tz, service_workers='block')
+        cx.route('**/fonts.g*/**', lambda r: r.abort()); cx.route('https://xrejrjdlsvlnjrravlxd.supabase.co/rest/v1/rpc/*', mock.handle); cx.route('**/api/turn*', mock.api_turn)
+        px = cx.new_page(); px.goto(f'http://localhost:8790/?w={WS}'); px.wait_for_timeout(1300)
+        v = px.evaluate("""(() => { const t = at('2026-12-18', '10:00'); const doc = D.doctors.find(d => d.role !== 'especialista') || D.doctors[0];
+          let dia = null; for (let i = 1; i < 8 && !dia; i++) { const d = ymd(addDays(Date.now(), i)); if (freeSlots(refDoc(), d, ['teleconsulta', 'retorno']).length) dia = d; }
+          return { iso: t.toISOString(), hm: hm(t), ymd: ymd(t), dd: ddmm(t), wd: wday(parseYmd('2026-12-18')), meia: ymd(at('2026-12-18', '23:30')),
+                   idade: ageFrom('1990-12-19'), hoje: today(), slots: dia + ' ' + freeSlots(refDoc(), dia, ['teleconsulta', 'retorno']).map(x => x.t).join(','),
+                   ag: D.appointments.slice(0, 5).map(a => hm(a.starts_at) + ' ' + ymd(a.starts_at)).join('|') }; })()""")
+        cx.close(); return v
+    sp, mao, lis = relogio('America/Sao_Paulo'), relogio('America/Manaus'), relogio('Europe/Lisbon')
+    print('São Paulo', sp); print('Manaus   ', mao)
+    assert len(sp['slots']) > 15, sp['slots']
+    assert sp['iso'] == '2026-12-18T13:00:00.000Z' and sp['hm'] == '10:00' and sp['dd'] == '18/12' and sp['wd'] == 5 and sp['meia'] == '2026-12-18', sp
+    for k in ('iso', 'hm', 'ymd', 'dd', 'wd', 'meia', 'idade', 'hoje', 'slots', 'ag'):
+        assert sp[k] == mao[k] == lis[k], (k, sp[k], mao[k], lis[k])
+    print('horário de Brasília em qualquer fuso: ok')
 
     print('scrollW', pg.evaluate('document.documentElement.scrollWidth'), W)
     print('ERRS', errs)
