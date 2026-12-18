@@ -126,14 +126,15 @@ async function flush() {
     catch (e) {
       const msg = String(e.message || e);
       if (e.status && e.status < 500 && e.status !== 408 && e.status !== 429) {
-        console.warn('MedUp: gravação recusada', t, msg); NET.pending.shift(); NET.wseq++;   // o próximo pull desfaz a mudança na tela
+        console.warn('MedUp: gravação recusada', t, msg); NET.pending.shift(); NET.wseq++; NET.refused = true;   // relê tudo do banco: desfaz a mudança na tela
         if (typeof localToast === 'function') { localToast(ui.role || 'p', 'Não foi possível salvar: ' + msg + '.'); if (typeof render === 'function') setTimeout(render, 0); }
         continue;
       }
       NET.online = false; NET.err = msg; NET.busy = false; onNet(); setTimeout(flush, 4000); return;
     }
   }
-  NET.busy = false; onNet(); pull(false);
+  NET.busy = false; onNet();
+  if (NET.refused) { NET.refused = false; pull(true); } else pull(false);
 }
 function newWorkspace() {
   WS = newId();
