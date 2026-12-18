@@ -5,7 +5,7 @@
    inclui servidor de retransmissão (TURN) para redes que bloqueiam a conexão direta. */
 'use strict';
 
-const RTC = { p: null, d: null };
+const RTC = { p: null, d: null, tries: {} };
 const MEDIA = { p: null, d: null };
 const rtcRow = qid => (D && D.rtc ? D.rtc.find(r => r.queue_id === qid) : null);
 const rtcSupported = () => !!(window.RTCPeerConnection && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
@@ -35,7 +35,17 @@ function waitIce(pc) {
 function newSession(side, qid) {
   const s = { side, qid, pc: new RTCPeerConnection({ iceServers: iceServers() }), remote: new MediaStream(), state: 'preparando', err: null, n: null, applied: false };
   s.pc.ontrack = e => { if (!s.remote.getTracks().includes(e.track)) s.remote.addTrack(e.track); attachVideos(); };
-  s.pc.onconnectionstatechange = () => { s.state = s.pc.connectionState; if (s.state === 'failed') s.err = 'O vídeo não conectou nesta rede. Toque em Reconectar ou teste no mesmo Wi-Fi.'; if (s.state === 'connected') s.err = null; rtcStatusPaint(); attachVideos(); };
+  s.pc.onconnectionstatechange = () => {
+    s.state = s.pc.connectionState;
+    if (s.state === 'failed') {
+      s.err = 'O vídeo não conectou nesta rede. Tentando de novo…';
+      const t = RTC.tries[qid] = (RTC.tries[qid] || 0) + 1;     // médico tenta sozinho até 3 vezes
+      if (side === 'd' && t <= 3) setTimeout(() => { if (RTC.d === s) rtcStartDoctor(qid); }, 2500);
+      else s.err = 'O vídeo não conectou nesta rede. Toque em Reconectar ou teste no mesmo Wi-Fi.';
+    }
+    if (s.state === 'connected') { s.err = null; RTC.tries[qid] = 0; }
+    rtcStatusPaint(); attachVideos();
+  };
   RTC[side] = s; return s;
 }
 function rtcStop(side, keepMedia) {
@@ -66,7 +76,7 @@ async function rtcAnswer(qid, row) {
   const cur = RTC.p;
   if (cur && (cur.n === o.n || cur.busy)) return;
   rtcStop('p', true);
-  const s = newSession('p', qid); s.n = o.n; s.busy = true;
+  const s = newSession('p', qid); s.n = o.n; s.busy = true; s.sid = newId();
   let media = null;
   try { media = await getMedia('p'); } catch (e) { s.err = 'Câmera e microfone bloqueados. Libere nas permissões do navegador.'; }
   if (RTC.p !== s) return;
@@ -77,7 +87,7 @@ async function rtcAnswer(qid, row) {
     await waitIce(s.pc);
   } catch (e) { console.warn('MedUp vídeo:', e); s.err = 'Não foi possível iniciar o vídeo.'; s.busy = false; rtcStatusPaint(); return; }
   if (RTC.p !== s) return;
-  put('medup_rtc', { id: row.id, answer: JSON.stringify({ n: o.n, sdp: s.pc.localDescription }) });
+  put('medup_rtc', { id: row.id, answer: JSON.stringify({ n: o.n, sid: s.sid, sdp: s.pc.localDescription }) });
   s.busy = false; s.state = 'conectando'; attachVideos(); rtcStatusPaint();
 }
 /* roda a cada segundo: liga as pontas conforme o banco */
@@ -89,7 +99,10 @@ async function rtcTick() {
     if (!q || ['finalizada', 'cancelada'].includes(q.status)) rtcStop('d');
     else if (!sd.applied && sd.pc.signalingState === 'have-local-offer') {
       const row = rtcRow(q.id);
-      if (row && row.answer) { try { const a = JSON.parse(row.answer); if (a.n === sd.n) { sd.applied = true; await sd.pc.setRemoteDescription(a.sdp); sd.state = 'conectando'; rtcStatusPaint(); } } catch (e) { console.warn('MedUp vídeo:', e); } }
+      if (row && row.answer) { try { const a = JSON.parse(row.answer); if (a.n === sd.n) { sd.applied = true; sd.ansSid = a.sid; await sd.pc.setRemoteDescription(a.sdp); sd.state = 'conectando'; rtcStatusPaint(); } } catch (e) { console.warn('MedUp vídeo:', e); } }
+    } else if (sd.applied && !sd.restarting) {
+      const row = rtcRow(q.id); let a = null; try { a = row && row.answer && JSON.parse(row.answer); } catch (e) {}
+      if (a && a.n === sd.n && a.sid && sd.ansSid && a.sid !== sd.ansSid) { sd.restarting = true; rtcStartDoctor(q.id); }   // paciente recarregou a página
     }
   }
   else if (MEDIA.d && ui.d.s !== 'call') rtcStop('d');

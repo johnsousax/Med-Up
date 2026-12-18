@@ -36,5 +36,7 @@ Abas: **Início · Remédios · Agenda · Documentos · Perfil**.
 ## Videochamada de teste (v0.3)
 - **Como funciona:** WebRTC ponto a ponto. O médico, ao tocar em Atender, cria a oferta e grava em `medup_rtc`. O app do paciente lê (a cada 1 s durante a chamada), responde e o vídeo passa direto entre os dois aparelhos. O banco só carrega a "apresentação" da chamada, nunca o vídeo.
 - **Servidores STUN do Google** descobrem o caminho. Funciona na maioria das redes Wi-Fi e entre computadores. Em algumas redes 4G/5G (NAT de operadora) a conexão direta falha: aparece "O vídeo não conectou nesta rede". Para produção entra um servidor TURN (o campo `turn` em `js/config.js` já está previsto) ou um provedor de vídeo (Daily, LiveKit, Agora).
+- **Link do médico:** `?w=<demonstração>&v=medico&q=<chamada>`. Abre a tela de chamada recebida no app do médico; o `q` sai da barra de endereço e fica guardado na aba (`sessionStorage`), assim recarregar volta para a chamada. O paciente também guarda a chamada na aba. Depois que o link é enviado, a chamada não vira simulação sozinha.
+- **Reconexão:** cada resposta do paciente leva um id de sessão; se mudar (paciente recarregou), o médico gera nova oferta. Se a conexão falhar, o médico tenta de novo até 3 vezes.
 - **Controles:** mudo e câmera (desligam as faixas, sem renegociar), reconectar (médico gera nova oferta e o paciente responde de novo), "Toque para ativar o som" quando o navegador bloqueia o áudio automático.
 - **Privacidade:** nada é gravado. Ao encerrar, câmera e microfone são desligados nos dois lados.

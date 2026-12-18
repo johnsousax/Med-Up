@@ -153,8 +153,29 @@ function dSheet() {
 }
 function viewD() {
   const d = ui.d; let inner;
-  if (d.s === 'call') { const q = D.queue.find(x => x.id === d.callId); if (!q || q.status === 'finalizada') { d.s = 'home'; d.callId = null; } }
-  if (d.s === 'call') inner = sDCall();
-  else inner = d.tab === 'agenda' ? sDAgenda() : d.tab === 'pront' ? sDPront() : d.tab === 'visitas' ? sDVisitas() : d.tab === 'ganhos' ? sDGanhos() : sDHome();
+  if (d.s === 'call') { const q = D.queue.find(x => x.id === d.callId); if (!q || q.status === 'finalizada') { d.s = 'home'; d.callId = null; ss.set('medup-dcall', null); } }
+  if (d.pendingQ && d.s !== 'call') {   // veio pelo link (ou recarregou no meio da chamada)
+    const q = D.queue.find(x => x.id === d.pendingQ), viva = q && ['aguardando', 'em_consulta'].includes(q.status);
+    if (viva) inner = sDIncoming(q);
+    else if (!q && !(NET.synced > ui.bootAt)) inner = sDIncoming(null);
+    else { d.pendingQ = null; ss.set('medup-dcall', null); localToast('d', q ? 'Essa chamada já terminou.' : 'Chamada não encontrada nesta demonstração.'); }
+  }
+  if (!inner && d.s === 'call') inner = sDCall();
+  if (!inner) inner = d.tab === 'agenda' ? sDAgenda() : d.tab === 'pront' ? sDPront() : d.tab === 'visitas' ? sDVisitas() : d.tab === 'ganhos' ? sDGanhos() : sDHome();
   return phone(inner, toastHtml('d') + dSheet());
+}
+
+/* chamada recebida: aberta pelo link do médico ou ao voltar para a aba */
+function sDIncoming(q) {
+  if (!q) return `<div class="call inc"><div class="incw"><div class="spin"></div><h2 style="font-size:20px">Abrindo a chamada…</h2></div></div>`;
+  const em = q.status === 'em_consulta', inApp = /Instagram|FBAN|FBAV|FB_IAB|Line\/|TikTok|musical_ly/i.test(navigator.userAgent);
+  return `<div class="call inc"><div class="incw">
+   <div class="incl">${em ? 'Consulta em andamento' : 'Chamada do plantão 24h'}</div>
+   <div class="incav">${esc(q.patient_name[0])}</div>
+   <h2 style="font-size:27px">${esc(q.patient_name)}</h2>
+   <div style="color:#b9c7f3">${esc(q.symptom)} · ${esc(q.since_label)}</div>
+   ${em && q.auto ? '<div class="incn">Estava em atendimento simulado. Ao entrar, o vídeo de verdade começa.</div>' : ''}
+   ${inApp ? '<div class="incn w">Você abriu dentro de outro app. Para câmera e microfone, toque em ⋯ e escolha “Abrir no navegador”.</div>' : !rtcSupported() ? '<div class="incn w">Este navegador não faz videochamada. Abra o link no Chrome ou no Safari.</div>' : ''}
+  </div>
+  <div class="incb"><button class="no" data-a="d-later">${I('end')}<span>Agora não</span></button><button class="yes" data-a="${em ? 'd-join' : 'd-accept'}" data-id="${q.id}">${I('video')}<span>${em ? 'Entrar' : 'Atender'}</span></button></div></div>`;
 }

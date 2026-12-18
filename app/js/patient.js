@@ -171,8 +171,10 @@ function sPCalling() {
  <div><h2>${docAvail() ? 'Chamando ' + esc(h.name) + '…' : 'Médicos em atendimento'}</h2>
  <p class="muted" style="margin-top:8px;line-height:1.5">${docAvail() ? 'Aguarde um instante. Você é o <b>' + pos + 'º</b> da fila.' : 'Você entrou na fila. Tempo estimado: poucos minutos.'}</p></div>
  <div class="card sm" style="text-align:left;width:100%"><div class="muted xs">SEU RELATO</div><div style="margin-top:4px"><b>${q ? esc(q.patient_name) : ''}</b> · ${q ? esc(q.symptom) : ''} · ${q ? esc(q.since_label) : ''}</div></div>
- <div class="card sm vtip" style="text-align:left;width:100%"><b>Teste de vídeo de verdade</b><div style="margin-top:4px;line-height:1.45">Abra o app do médico em outro celular ou computador com o link abaixo e toque em <b>Atender</b>. Sem resposta em <b data-until="${ui.p.autoAt || 0}">40</b> s, o atendimento é simulado.</div>
-  <div class="grid2" style="margin-top:10px"><button class="btn sm2" data-a="copy-doc-link">Copiar link do médico</button><button class="btn ghost sm2" data-a="sim-accept">Simular agora</button></div></div>
+ <div class="card sm vtip" style="text-align:left;width:100%"><b>Teste de vídeo de verdade</b><div style="margin-top:4px;line-height:1.45">${ui.p.linkSent
+   ? 'Link enviado. Quando o médico abrir e tocar em <b>Atender</b>, o vídeo começa aqui sozinho. A chamada fica esperando por ele.'
+   : `Mande o link para o médico (WhatsApp, por exemplo): ele abre direto na chamada. Sem link, em <b data-until="${ui.p.autoAt || 0}">40</b> s o atendimento é simulado.`}</div>
+  <div class="grid2" style="margin-top:10px"><button class="btn sm2" data-a="copy-doc-link">${ui.p.linkSent ? 'Enviar de novo' : 'Enviar link ao médico'}</button><button class="btn ghost sm2" data-a="sim-accept">Simular agora</button></div></div>
  <button class="btn ghost" data-a="cancel-call">Cancelar chamada</button>
  </div></div>`;
 }
@@ -373,7 +375,12 @@ function viewP() {
   if (planCode() && p.s === 'welcome') p.s = 'home';
   if (p.s === 'calling') { const q = myQ(); if (q && q.status === 'em_consulta') p.s = 'call'; else if (q && q.status === 'finalizada') p.s = 'summary'; else if (!q || q.status === 'cancelada') p.s = 'home'; }
   if (p.s === 'call') { const q = myQ(); if (q && q.status === 'finalizada') p.s = 'summary'; }
-  if (p.s === 'calling') { const q = myQ(); if (q && p.autoQ !== q.id) { p.autoQ = q.id; p.autoAt = Date.now() + (docAvail() ? 40000 : 60000); } }
+  if (p.restoreQ) {
+    const q = D.queue.find(x => x.id === p.restoreQ), viva = q && ['aguardando', 'em_consulta'].includes(q.status);
+    if (viva && planCode()) { p.curQ = q.id; p.s = q.status === 'aguardando' ? 'calling' : 'call'; p.prev = ['home']; p.restoreQ = null; }
+    else if (q || NET.synced > ui.bootAt) { p.restoreQ = null; if (!viva) ss.set('medup-pcall', null); }
+  }
+  if (p.s === 'calling') { const q = myQ(); if (q && p.autoQ !== q.id) { p.autoQ = q.id; p.autoAt = Date.now() + (docAvail() ? 40000 : 60000); p.linkSent = false; } }
   switch (p.s) {
     case 'welcome': inner = sPWelcome(); break;
     case 'signup': inner = sPSignup(); break;
@@ -400,6 +407,6 @@ function viewP() {
     default: inner = sPHome();
   }
   clearTimeout(timers.accept);
-  if (p.s === 'calling') { const q = myQ(); if (q && q.status === 'aguardando') timers.accept = setTimeout(() => acceptQ(q.id, 'auto'), Math.max(0, p.autoAt - Date.now())); }
+  if (p.s === 'calling' && !p.linkSent) { const q = myQ(); if (q && q.status === 'aguardando') timers.accept = setTimeout(() => acceptQ(q.id, 'auto'), Math.max(0, p.autoAt - Date.now())); }
   return phone(inner, toastHtml('p') + pSheet());
 }

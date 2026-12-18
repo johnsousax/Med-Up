@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## v0.4.1 — 18/12/2026 · Link do médico abre direto na chamada
+- **Link do médico com a chamada:** o botão agora gera `?w=…&v=medico&q=<chamada>`. O médico abre e cai numa tela de **chamada recebida** (nome, sintoma, Atender / Agora não), sem procurar o paciente na fila.
+- **Celular:** o botão "Enviar link ao médico" abre o compartilhamento do aparelho (WhatsApp etc.); no computador, copia.
+- **Sem simulação automática depois do link:** com o link enviado, a chamada espera o médico (antes virava atendimento simulado em 40 s e o médico entrava numa chamada já "atendida").
+- **Recarregar não derruba a chamada:** médico e paciente voltam para a mesma chamada (o médico com 1 toque, por causa do som). Se o paciente recarregar, o médico manda nova oferta sozinho.
+- **Reconexão automática:** se a conexão de vídeo falhar, o app do médico tenta de novo até 3 vezes.
+- Aviso quando o link é aberto dentro do Instagram/Facebook (sem câmera): abrir no navegador.
+- Teste `cadastro_video.py` agora usa o link copiado pelo paciente e recarrega os dois lados no meio da chamada.
+
 ## v0.4.0 — 15/12/2026 · Receituário com posologia da bula
 - **Receita nova no app do médico:** busca por nome, marca ou sintoma; a apresentação certa já vem escolhida (gotas para criança, comprimido para adulto); a posologia da bula aparece na tela e preenche a dose sozinha.
 - **Cálculo por peso** nas crianças (tabela de peso da dipirona, gotas/kg do paracetamol e ibuprofeno, mg/kg/dia da amoxicilina, cefalexina, azitromicina e prednisolona). Idade em anos ou meses (`8m`).

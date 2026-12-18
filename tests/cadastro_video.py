@@ -23,7 +23,7 @@ with sync_playwright() as p:
     exe = '/opt/pw-browsers/chromium' if os.path.exists('/opt/pw-browsers/chromium') else None
     b = p.chromium.launch(executable_path=exe, args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'])
     def ctx_new():
-        c = b.new_context(viewport={'width': W, 'height': H}, timezone_id='America/Sao_Paulo', permissions=['camera', 'microphone'])
+        c = b.new_context(viewport={'width': W, 'height': H}, timezone_id='America/Sao_Paulo', permissions=['camera', 'microphone', 'clipboard-read', 'clipboard-write'])
         c.route('**/fonts.googleapis.com/**', lambda r: r.abort()); c.route('**/fonts.gstatic.com/**', lambda r: r.abort())
         c.route('https://xrejrjdlsvlnjrravlxd.supabase.co/rest/v1/rpc/*', mock.handle)
         c.route('https://viacep.com.br/ws/**', viacep)
@@ -73,20 +73,36 @@ with sync_playwright() as p:
     assert acc['cpf_masked'] == '***.***.247-25' and '52998224725' not in json.dumps(st), 'CPF completo foi para o banco'
     assert acc['consents']['termos'] and acc['consents']['ia'] and not acc['consents']['wpp'], acc['consents']
     assert [x['name'] for x in st['patients'] if x.get('relation') == 'titular'] == ['Ana Paula Souza']
-    # ---- videochamada ----
-    pd.goto(f'http://localhost:8790/?w={WS}&v=medico'); pd.wait_for_timeout(1500)
+    # ---- videochamada pelo link do médico ----
     pp.click('[data-a="p-tab"][data-v="home"]'); pp.click('[data-a="sos"]'); pp.wait_for_timeout(150)
     pp.click('[data-a="tri"][data-k="sym"][data-v="Febre"]'); pp.click('[data-a="tri-send"]'); pp.wait_for_timeout(800); shot(pp, '08calling')
     assert 'Teste de vídeo de verdade' in pp.inner_text('#stage')
-    assert wait_for(pd, "!!document.querySelector('[data-a=\"d-accept\"]')", 10), 'médico não viu a fila'
-    shot(pd, '09doc_queue')
-    pd.locator('[data-a="d-accept"]').first.click()
-    ok_d = wait_for(pd, "(()=>{const v=document.getElementById('rv-d');return !!(v&&v.videoWidth>0&&RTC.d&&RTC.d.state==='connected')})()", 30)
-    ok_p = wait_for(pp, "(()=>{const v=document.getElementById('rv-p');return !!(v&&v.videoWidth>0&&RTC.p&&RTC.p.state==='connected')})()", 15)
+    pp.click('[data-a="copy-doc-link"]'); pp.wait_for_timeout(400)
+    link = pp.evaluate("navigator.clipboard.readText()")
+    print('link do médico', link)
+    assert 'v=medico' in link and '&q=' in link, link
+    assert pp.evaluate("ui.p.linkSent === true") and 'Link enviado' in pp.inner_text('.vtip'), 'não marcou o link enviado'
+    pd.goto(link); pd.wait_for_timeout(1500); shot(pd, '09doc_link')
+    assert pd.locator('.call.inc').count() == 1 and 'Ana Paula Souza' in pd.inner_text('.call.inc'), pd.inner_text('#stage')[:300]
+    assert '&q=' not in pd.url, 'link continuou com a chamada na barra'
+    pd.click('.call.inc [data-a="d-accept"]')
+    con = lambda pg, s: wait_for(pg, f"(()=>{{const v=document.getElementById('rv-{s}');return !!(v&&v.videoWidth>0&&RTC.{s}&&RTC.{s}.state==='connected')}})()", 30)
+    ok_d = con(pd, 'd'); ok_p = con(pp, 'p')
     pd.wait_for_timeout(1200); shot(pd, '10doc_call'); shot(pp, '11pat_call')
     print('estado', pd.evaluate("RTC.d&&RTC.d.state"), pp.evaluate("RTC.p&&RTC.p.state"), 'vídeo', pd.evaluate("(document.getElementById('rv-d')||{}).videoWidth"), pp.evaluate("(document.getElementById('rv-p')||{}).videoWidth"))
     print('status', pd.inner_text('.rtcst'), '|', pp.inner_text('.rtcst'))
     assert ok_d and ok_p, 'vídeo não conectou'
+    # médico recarrega a página no meio da chamada: volta para a chamada com 1 toque e reconecta
+    pd.reload(); pd.wait_for_timeout(1500)
+    assert pd.locator('.call.inc [data-a="d-join"]').count() == 1, ('não voltou para a chamada', pd.inner_text('#stage')[:300])
+    pd.click('.call.inc [data-a="d-join"]')
+    assert con(pd, 'd') and con(pp, 'p'), 'não reconectou depois do médico recarregar'
+    print('reconectou após o médico recarregar')
+    # paciente recarrega: volta para a tela da chamada e o médico manda nova oferta sozinho
+    pp.reload(); pp.wait_for_timeout(1500)
+    assert pp.evaluate("ui.p.s") == 'call', pp.evaluate("ui.p.s")
+    assert con(pp, 'p') and con(pd, 'd'), 'não reconectou depois do paciente recarregar'
+    print('reconectou após o paciente recarregar')
     # vídeo sobrevive a novas renderizações (receita emitida no meio da chamada)
     pd.click('[data-a="d-sheet"][data-v="receita"]'); pd.wait_for_timeout(150)
     pd.fill('#rx-q','dipirona'); pd.click('[data-a="rx-drug"][data-v="dipirona"]'); pd.wait_for_timeout(150); pd.click('[data-a="rx-add"]'); pd.wait_for_timeout(150)

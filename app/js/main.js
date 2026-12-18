@@ -10,6 +10,14 @@ const ui = {
   seenNotif: null, toast: null, alerted: {}, booted: false
 };
 try { ui.d.docId = localStorage.getItem('medup-doc'); } catch (e) {}
+const ss = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { if (v == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} } };
+ui.bootAt = Date.now();
+(function linkDaChamada() {   // link do médico: ?w=…&v=medico&q=<chamada> abre direto na tela de chamada recebida
+  const q = qs0.get('q');
+  if (q && UUIDRE.test(q)) { ss.set('medup-dcall', q); const u = new URL(location.href); u.searchParams.delete('q'); history.replaceState(null, '', u); }
+  ui.d.pendingQ = ss.get('medup-dcall');
+  ui.p.restoreQ = ss.get('medup-pcall');
+})();
 const timers = {};
 
 /* ---------- casca ---------- */
@@ -202,20 +210,28 @@ function act(a, d, el) {
       const sym = triSymptom(p.tri); if (!sym) { localToast('p', p.tri.syms.includes('Outro') ? 'Descreva o que está sentindo.' : 'Marque pelo menos um sintoma.'); render(); break; }
       const id = newId(), who = p.tri.who || me().name;
       put('medup_queue', { id, patient_name: who, symptom: sym.slice(0, 200), since_label: p.tri.since, status: 'aguardando' });
-      p.curQ = id; p.s = 'calling'; p.prev = ['home'];
+      p.curQ = id; p.s = 'calling'; p.prev = ['home']; ss.set('medup-pcall', id);
       if (rtcSupported()) getMedia('p').then(attachVideos).catch(() => {});   // pede câmera já no toque
       notify('d', 'Novo paciente no plantão — ' + who); log('Plantão — ' + who + ' entrou na fila'); render(); break;
     }
-    case 'cancel-call': { const q = myQ(); rtcStop('p'); if (q) put('medup_queue', { id: q.id, status: 'cancelada' }); p.s = 'home'; p.prev = []; log('Chamada cancelada pelo paciente'); render(); break; }
+    case 'cancel-call': { const q = myQ(); rtcStop('p'); ss.set('medup-pcall', null); if (q) put('medup_queue', { id: q.id, status: 'cancelada' }); p.s = 'home'; p.prev = []; log('Chamada cancelada pelo paciente'); render(); break; }
     case 'ctl': { const side = ui.role === 'd' ? 'd' : 'p', st = ui[side]; if (d.v === 'mic') st.mic = st.mic === false; if (d.v === 'cam') st.cam = st.cam === false; if (d.v === 'chat') localToast(ui.role, 'Chat da consulta (simulado)'); applyMute(side); render(); break; }
     case 'sim-accept': { const q = myQ(); if (q) acceptQ(q.id, 'auto'); break; }
-    case 'copy-doc-link': { const l = shareLink('&v=medico'), done = () => { localToast('p', 'Link do médico copiado. Abra em outro aparelho e toque em Atender.'); render(); };
-      if (navigator.clipboard) navigator.clipboard.writeText(l).then(done, () => { localToast('p', l); render(); }); else { localToast('p', l); render(); } break; }
+    case 'copy-doc-link': {
+      const q = myQ(); if (!q) break;
+      const l = shareLink('&v=medico&q=' + q.id);
+      p.linkSent = true; clearTimeout(timers.accept);            // com médico de verdade a caminho, não simula sozinho
+      const ok = t => { localToast('p', t); render(); };
+      const copiar = () => navigator.clipboard ? navigator.clipboard.writeText(l).then(() => ok('Link copiado. Mande para o médico: ele abre direto na chamada.'), () => ok(l)) : ok(l);
+      if (navigator.share && matchMedia('(pointer:coarse)').matches)
+        navigator.share({ title: 'MedUp — plantão', text: q.patient_name + ' está esperando no plantão MedUp. Toque para atender:', url: l }).then(() => ok('Link enviado. Quando o médico tocar em Atender, o vídeo abre aqui.'), e => { if (!e || e.name !== 'AbortError') copiar(); });
+      else copiar();
+      render(); break; }
     case 'rtc-play': { const v = document.getElementById('rv-' + d.v); if (v) v.play().catch(() => {}); if (el) el.hidden = true; break; }
     case 'rtc-retry': if (dd.callId) { rtcStartDoctor(dd.callId); localToast('d', 'Reconectando o vídeo…'); render(); } break;
-    case 'call-end': { const q = myQ(); rtcStop('p'); if (q) finishQ(q.id, 'p'); p.s = 'summary'; render(); break; }
+    case 'call-end': { const q = myQ(); rtcStop('p'); ss.set('medup-pcall', null); if (q) finishQ(q.id, 'p'); p.s = 'summary'; render(); break; }
     case 'rate': { const q = myQ(); if (q) put('medup_queue', { id: q.id, rating: Number(d.v) }); ui._keepScroll = true; render(); break; }
-    case 'sum-done': p.s = 'home'; p.tab = 'home'; p.prev = []; p.curQ = null; render(); break;
+    case 'sum-done': ss.set('medup-pcall', null); p.s = 'home'; p.tab = 'home'; p.prev = []; p.curQ = null; render(); break;
     /* consultas */
     case 'p-book': p.book = { doc: d.id, day: null, slot: null, who: d.who || me().name }; pGo('book'); render(); break;
     case 'bk': p.book[d.k] = d.v; if (d.k === 'day') p.book.slot = null; ui._keepScroll = true; render(); break;
@@ -285,9 +301,13 @@ function act(a, d, el) {
     /* médico */
     case 'd-tab': dd.tab = d.v; dd.s = 'home'; render(); break;
     case 'd-avail': { const c = curDoc(); put('medup_doctors', { id: c.id, online: !c.online }); log(c.name + (c.online ? ' ficou disponível' : ' entrou em pausa')); render(); break; }
-    case 'd-accept': acceptQ(d.id, 'manual'); dd.callId = d.id; dd.s = 'call'; render(); rtcStartDoctor(d.id); break;
-    case 'd-join': dd.callId = d.id; dd.s = 'call'; render(); if (!RTC.d || RTC.d.qid !== d.id) rtcStartDoctor(d.id); break;
-    case 'd-end': { rtcStop('d'); const q = D.queue.find(x => x.id === dd.callId); const n = document.getElementById('dnotes'); if (q && n) put('medup_queue', { id: q.id, notes: n.value.slice(0, 3000) }); if (q) finishQ(q.id, 'd'); dd.s = 'home'; dd.callId = null; localToast('d', 'Consulta finalizada. Documentos enviados.'); render(); break; }
+    case 'd-accept': { const q = D.queue.find(x => x.id === d.id);
+      if (q && q.status === 'em_consulta') { act('d-join', d, el); break; }
+      if (!q || q.status !== 'aguardando') { dd.pendingQ = null; ss.set('medup-dcall', null); localToast('d', 'Essa chamada já terminou.'); render(); break; }
+      acceptQ(d.id, 'manual'); dd.callId = d.id; dd.s = 'call'; dd.pendingQ = null; ss.set('medup-dcall', d.id); render(); rtcStartDoctor(d.id); break; }
+    case 'd-join': dd.callId = d.id; dd.s = 'call'; dd.pendingQ = null; ss.set('medup-dcall', d.id); render(); if (!RTC.d || RTC.d.qid !== d.id) rtcStartDoctor(d.id); break;
+    case 'd-later': dd.pendingQ = null; ss.set('medup-dcall', null); render(); break;
+    case 'd-end': { rtcStop('d'); ss.set('medup-dcall', null); const q = D.queue.find(x => x.id === dd.callId); const n = document.getElementById('dnotes'); if (q && n) put('medup_queue', { id: q.id, notes: n.value.slice(0, 3000) }); if (q) finishQ(q.id, 'd'); dd.s = 'home'; dd.callId = null; localToast('d', 'Consulta finalizada. Documentos enviados.'); render(); break; }
     case 'd-sheet': { const q = D.queue.find(x => x.id === dd.callId), n = document.getElementById('dnotes'); if (q && n) put('medup_queue', { id: q.id, notes: n.value.slice(0, 3000) }); dd.sheet = d.v; render(); break; }
     case 'd-issue': {
       const q = D.queue.find(x => x.id === dd.callId); if (!q) break;

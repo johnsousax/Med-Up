@@ -16,8 +16,9 @@
 ## Cadastro e videochamada de teste (v0.3)
 1. **Celular (paciente):** abra o site → **Reiniciar demonstração** (se já usou) → **Criar minha conta**. Use dados fictícios; CPF de teste válido: `529.982.247-25`. O CEP preenche o endereço. Digite o código que aparece no cartão amarelo. Marque os 3 aceites obrigatórios.
 2. Escolha o plano e confirme o pagamento (simulado). Em **Perfil** aparece o cadastro com o CPF mascarado.
-3. **Plantão 24h** → marque um sintoma → **Chamar o médico** → permita câmera e microfone → toque em **Copiar link do médico** e mande para o outro aparelho (WhatsApp, por exemplo).
-4. **Outro aparelho (médico):** abra o link → permita câmera e microfone → **Atender**. Em poucos segundos aparece "Vídeo conectado" nos dois.
+3. **Plantão 24h** → marque um sintoma → **Chamar o médico** → permita câmera e microfone → **Enviar link ao médico** (no celular abre o compartilhamento: escolha o WhatsApp; no computador, copia). Depois disso a chamada espera o médico, sem virar simulação.
+4. **Outro aparelho (médico):** abra o link no navegador (Chrome ou Safari) → aparece a tela de **chamada recebida** → **Atender** → permita câmera e microfone. Em poucos segundos aparece "Vídeo conectado" nos dois.
+   Se alguém recarregar a página no meio, a chamada volta: o médico toca em **Entrar**; o paciente reconecta sozinho.
 5. Teste mudo e câmera. Emita uma receita no meio da chamada. Encerre pelo médico: o paciente vai para o resumo e as câmeras desligam.
 
 Dicas: há 40 s para atender antes do atendimento simulado. Os dois no mesmo Wi-Fi é o caminho mais garantido. Se aparecer "O vídeo não conectou nesta rede", toque em reconectar (ícone de telefone no app do médico) ou troque o celular do 4G para o Wi-Fi. No computador, "Abrir app do médico em outra janela" também funciona (mesma câmera nas duas janelas).

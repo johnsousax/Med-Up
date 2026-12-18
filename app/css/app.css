@@ -352,3 +352,16 @@ tr.today td{background:#F3F6FF}
 .linkb2.r{color:var(--red)}
 .chip.xs{padding:3px 8px;font-size:10.5px}
 .sheet-bg.still,.sheet.still{animation:none}
+/* ------- v0.4.1: chamada recebida pelo link do médico ------- */
+.call.inc{justify-content:space-between;padding:64px 24px 46px}
+.incw{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;margin-top:24px}
+.incl{font-size:13px;font-weight:600;letter-spacing:.3px;color:#9fb3ee;text-transform:uppercase}
+.incav{width:124px;height:124px;border-radius:50%;margin:14px 0 6px;background:linear-gradient(160deg,#4a62a6,#222c4a);display:flex;align-items:center;justify-content:center;font-size:48px;font-weight:700;animation:incring 1.6s infinite}
+@keyframes incring{0%{box-shadow:0 0 0 0 rgba(94,139,255,.55)}100%{box-shadow:0 0 0 30px rgba(94,139,255,0)}}
+.incn{margin-top:6px;font-size:13px;line-height:1.45;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.1);color:#dfe6ff;max-width:320px}
+.incn.w{background:#FFF1DA;color:#7a4a05}
+.incb{display:flex;justify-content:space-around;align-items:flex-end}
+.incb button{display:flex;flex-direction:column;align-items:center;gap:10px;color:#fff;font-weight:600;font-size:13.5px}
+.incb button .i{width:70px;height:70px;padding:21px;border-radius:50%;box-sizing:border-box}
+.incb .no .i{background:var(--red)}
+.incb .yes .i{background:#18b26b;animation:incring 1.6s infinite}
