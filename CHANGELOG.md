@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## v0.4.2 — 18/12/2026 · Link do médico na tela, com WhatsApp e Copiar
+- **O link volta a aparecer na tela de chamada**, num campo que dá para tocar, selecionar e copiar à mão.
+- **Botão WhatsApp:** abre o WhatsApp já com a mensagem e o link; é só escolher o médico e enviar.
+- **Botão Copiar link:** copia para colar onde quiser (com plano B para navegador sem a função de copiar).
+- Depois de enviar, o link e os botões continuam na tela (antes sobrava só "Enviar de novo", que abria o compartilhamento do celular).
+- Teste `cadastro_video.py` confere o link na tela, a abertura do WhatsApp e a cópia.
+
 ## v0.4.1 — 18/12/2026 · Link do médico abre direto na chamada
 - **Link do médico com a chamada:** o botão agora gera `?w=…&v=medico&q=<chamada>`. O médico abre e cai numa tela de **chamada recebida** (nome, sintoma, Atender / Agora não), sem procurar o paciente na fila.
 - **Celular:** o botão "Enviar link ao médico" abre o compartilhamento do aparelho (WhatsApp etc.); no computador, copia.

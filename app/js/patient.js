@@ -163,6 +163,8 @@ function sPTriage() {
  </div></div>`;
 }
 const myQ = () => D.queue.find(x => x.id === ui.p.curQ);
+const docLink = q => shareLink('&v=medico&q=' + q.id);                       // link do médico: abre direto nesta chamada
+const docLinkMsg = q => q.patient_name + ' está esperando no plantão MedUp. Toque para atender: ' + docLink(q);
 function sPCalling() {
   const q = myQ(), h = refDoc();
   const pos = q ? D.queue.filter(x => x.status === 'aguardando' && Date.parse(x.created_at) <= Date.parse(q.created_at)).length : 1;
@@ -173,8 +175,10 @@ function sPCalling() {
  <div class="card sm" style="text-align:left;width:100%"><div class="muted xs">SEU RELATO</div><div style="margin-top:4px"><b>${q ? esc(q.patient_name) : ''}</b> · ${q ? esc(q.symptom) : ''} · ${q ? esc(q.since_label) : ''}</div></div>
  <div class="card sm vtip" style="text-align:left;width:100%"><b>Teste de vídeo de verdade</b><div style="margin-top:4px;line-height:1.45">${ui.p.linkSent
    ? 'Link enviado. Quando o médico abrir e tocar em <b>Atender</b>, o vídeo começa aqui sozinho. A chamada fica esperando por ele.'
-   : `Mande o link para o médico (WhatsApp, por exemplo): ele abre direto na chamada. Sem link, em <b data-until="${ui.p.autoAt || 0}">40</b> s o atendimento é simulado.`}</div>
-  <div class="grid2" style="margin-top:10px"><button class="btn sm2" data-a="copy-doc-link">${ui.p.linkSent ? 'Enviar de novo' : 'Enviar link ao médico'}</button><button class="btn ghost sm2" data-a="sim-accept">Simular agora</button></div></div>
+   : `Mande este link para o médico: ele abre direto na chamada. Sem link, em <b data-until="${ui.p.autoAt || 0}">40</b> s o atendimento é simulado.`}</div>
+  ${q ? `<input class="dlink" id="doc-link" data-a="sel-link" readonly value="${esc(docLink(q))}" aria-label="Link do médico">
+  <div class="grid2" style="margin-top:10px"><a class="btn sm2 wa" data-a="doc-link-wa" href="https://wa.me/?text=${encodeURIComponent(docLinkMsg(q))}" target="_blank" rel="noopener">${I('chat')}WhatsApp</a><button class="btn ghost sm2" data-a="copy-doc-link">Copiar link</button></div>` : ''}
+  <button class="linkb2 simb" data-a="sim-accept">Simular atendimento agora</button></div>
  <button class="btn ghost" data-a="cancel-call">Cancelar chamada</button>
  </div></div>`;
 }

@@ -217,16 +217,27 @@ function act(a, d, el) {
     case 'cancel-call': { const q = myQ(); rtcStop('p'); ss.set('medup-pcall', null); if (q) put('medup_queue', { id: q.id, status: 'cancelada' }); p.s = 'home'; p.prev = []; log('Chamada cancelada pelo paciente'); render(); break; }
     case 'ctl': { const side = ui.role === 'd' ? 'd' : 'p', st = ui[side]; if (d.v === 'mic') st.mic = st.mic === false; if (d.v === 'cam') st.cam = st.cam === false; if (d.v === 'chat') localToast(ui.role, 'Chat da consulta (simulado)'); applyMute(side); render(); break; }
     case 'sim-accept': { const q = myQ(); if (q) acceptQ(q.id, 'auto'); break; }
+    case 'sel-link': if (el && el.select) { el.select(); try { el.setSelectionRange(0, 99999); } catch (e) {} } break;
+    case 'doc-link-wa': {   // o próprio <a> abre o WhatsApp; redesenhar agora tiraria o link da tela e cancelaria a abertura
+      if (!myQ()) break;
+      p.linkSent = true; clearTimeout(timers.accept);            // com médico de verdade a caminho, não simula sozinho
+      localToast('p', 'Escolha o médico no WhatsApp e envie. Ele abre direto na chamada.');
+      setTimeout(render, 700); break; }
     case 'copy-doc-link': {
       const q = myQ(); if (!q) break;
-      const l = shareLink('&v=medico&q=' + q.id);
-      p.linkSent = true; clearTimeout(timers.accept);            // com médico de verdade a caminho, não simula sozinho
-      const ok = t => { localToast('p', t); render(); };
-      const copiar = () => navigator.clipboard ? navigator.clipboard.writeText(l).then(() => ok('Link copiado. Mande para o médico: ele abre direto na chamada.'), () => ok(l)) : ok(l);
-      if (navigator.share && matchMedia('(pointer:coarse)').matches)
-        navigator.share({ title: 'MedUp — plantão', text: q.patient_name + ' está esperando no plantão MedUp. Toque para atender:', url: l }).then(() => ok('Link enviado. Quando o médico tocar em Atender, o vídeo abre aqui.'), e => { if (!e || e.name !== 'AbortError') copiar(); });
-      else copiar();
-      render(); break; }
+      const l = docLink(q);
+      p.linkSent = true; clearTimeout(timers.accept);
+      const okMsg = 'Link copiado. Cole no WhatsApp do médico: ele abre direto na chamada.';
+      const falhou = 'Não consegui copiar sozinho. Toque no link acima, segure e escolha Copiar.';
+      const legado = () => {                                      // navegador sem a API de área de transferência
+        const t = document.createElement('textarea'); t.value = l; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+        document.body.appendChild(t); t.select(); try { t.setSelectionRange(0, l.length); } catch (e) {}
+        let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} t.remove(); return ok;
+      };
+      const done = t => { localToast('p', t); render(); };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(l).then(() => done(okMsg), () => done(legado() ? okMsg : falhou));
+      else done(legado() ? okMsg : falhou);
+      break; }
     case 'rtc-play': { const v = document.getElementById('rv-' + d.v); if (v) v.play().catch(() => {}); if (el) el.hidden = true; break; }
     case 'rtc-retry': if (dd.callId) { rtcStartDoctor(dd.callId); localToast('d', 'Reconectando o vídeo…'); render(); } break;
     case 'call-end': { const q = myQ(); rtcStop('p'); ss.set('medup-pcall', null); if (q) finishQ(q.id, 'p'); p.s = 'summary'; render(); break; }

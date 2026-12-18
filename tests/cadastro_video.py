@@ -77,11 +77,28 @@ with sync_playwright() as p:
     pp.click('[data-a="p-tab"][data-v="home"]'); pp.click('[data-a="sos"]'); pp.wait_for_timeout(150)
     pp.click('[data-a="tri"][data-k="sym"][data-v="Febre"]'); pp.click('[data-a="tri-send"]'); pp.wait_for_timeout(800); shot(pp, '08calling')
     assert 'Teste de vídeo de verdade' in pp.inner_text('#stage')
+    # o link aparece na tela, com WhatsApp e Copiar (envio manual)
+    shown = pp.input_value('#doc-link')
+    assert 'v=medico' in shown and '&q=' in shown, shown
+    wa = pp.get_attribute('[data-a="doc-link-wa"]', 'href')
+    from urllib.parse import unquote
+    assert wa.startswith('https://wa.me/?text=') and shown in unquote(wa) and 'Ana Paula Souza' in unquote(wa), wa
+    cp.route('https://wa.me/**', lambda r: r.fulfill(status=200, content_type='text/html', body='<p>wa</p>'))
+    with cp.expect_page() as popup:
+        pp.click('[data-a="doc-link-wa"]')
+    wap = popup.value; wap.wait_for_load_state()
+    assert wap.url.startswith('https://wa.me/?text='), wap.url
+    print('WhatsApp abriu', unquote(wap.url)[:120]); wap.close()
+    pp.wait_for_timeout(900)
+    assert pp.evaluate("ui.p.linkSent === true") and 'Link enviado' in pp.inner_text('.vtip'), 'não marcou o link enviado'
+    # depois de enviar, o link e os botões continuam lá (não vira só "Enviar de novo")
+    assert pp.locator('#doc-link').count() == 1 and pp.locator('[data-a="doc-link-wa"]').count() == 1 and pp.locator('[data-a="copy-doc-link"]').count() == 1
     pp.click('[data-a="copy-doc-link"]'); pp.wait_for_timeout(400)
     link = pp.evaluate("navigator.clipboard.readText()")
     print('link do médico', link)
-    assert 'v=medico' in link and '&q=' in link, link
-    assert pp.evaluate("ui.p.linkSent === true") and 'Link enviado' in pp.inner_text('.vtip'), 'não marcou o link enviado'
+    assert link == shown, (link, shown)
+    assert 'Link copiado' in pp.inner_text('#stage'), 'sem aviso de link copiado'
+    shot(pp, '08b_link_enviado')
     pd.goto(link); pd.wait_for_timeout(1500); shot(pd, '09doc_link')
     assert pd.locator('.call.inc').count() == 1 and 'Ana Paula Souza' in pd.inner_text('.call.inc'), pd.inner_text('#stage')[:300]
     assert '&q=' not in pd.url, 'link continuou com a chamada na barra'
