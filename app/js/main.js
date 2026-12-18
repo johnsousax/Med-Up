@@ -32,7 +32,7 @@ function netLine() {
 function side() {
   if (isMember()) return sideMember();
   const R = (k, t, s, ic) => `<button data-a="role" data-v="${k}" class="${ui.role === k ? 'on' : ''}">${I(ic)}<span>${t}<small>${s}</small></span></button>`;
-  return `<div class="brand"><svg viewBox="0 0 120 120"><use href="#mark"/></svg><div>MedUp<small>Protótipo funcional</small></div></div>
+  return `<div class="brand"><svg viewBox="0 0 120 120"><use href="#mark"/></svg><div><span class="wm">med<b>up</b></span><small>Protótipo funcional</small></div></div>
  <div class="seg">${R('p', 'App do paciente', 'Plantão, remédios, consultas, visita', 'user')}${R('d', 'App do médico', 'Fila, agenda, prontuário', 'steth')}${R('a', 'Painel de gestão', 'Assinantes, escala, conteúdo', 'chart')}</div>
  <div class="hint"><b>Roteiro de 2 minutos</b><br>1. No paciente, assine um plano.<br>2. Em <b>Remédios</b>, toque em Testar alarme e fale com o assistente.<br>3. Peça o <b>Plantão 24h</b> e atenda pelo app do médico.<br>4. No médico, abra <b>Agenda</b>: horários, folgas e plantões.<br>5. Na gestão, veja <b>Escala</b> e <b>Vídeo do dia</b>.<br><br>
  <button class="btn ghost sm2" data-a="newwin" style="width:100%">Abrir app do médico em outra janela</button>
@@ -43,7 +43,7 @@ function side() {
 }
 function sideMember() {
   const R = (k, t, s, ic) => `<button data-a="role" data-v="${k}" class="${ui.role === k ? 'on' : ''}">${I(ic)}<span>${t}<small>${s}</small></span></button>`;
-  return `<div class="brand"><svg viewBox="0 0 120 120"><use href="#mark"/></svg><div>MedUp<small>${AUTH ? (AUTH.role === 'gestao' ? 'Acesso de gestão' : 'Acesso de médico') : 'Acesso por convite'}</small></div></div>
+  return `<div class="brand"><svg viewBox="0 0 120 120"><use href="#mark"/></svg><div><span class="wm">med<b>up</b></span><small>${AUTH ? (AUTH.role === 'gestao' ? 'Acesso de gestão' : 'Acesso de médico') : 'Acesso por convite'}</small></div></div>
  ${AUTH ? `<div class="seg">${R('d', 'App do médico', 'Fila, agenda, prontuário', 'steth')}${AUTH.role === 'gestao' ? R('a', 'Painel de gestão', 'Escala, médicos, conteúdo', 'chart') : ''}</div>
  <div class="hint"><b>${esc(AUTH.name || '')}</b><br>Acesso individual por convite. Você não vê os dados de cadastro, os pagamentos nem a conversa do paciente com o assistente.</div>
  ${netLine()}<button class="reset" data-a="logout">Sair</button>` : '<div class="hint">Entre com o convite que você recebeu ou com seu e-mail e senha.</div>'}

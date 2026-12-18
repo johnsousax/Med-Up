@@ -15,7 +15,7 @@ Responder sempre em **português**. O dono do projeto é o Jon (NexusUp Company)
 - IDs são UUID gerados no app (`newId()`).
 - Toda ação de botão passa por `act()` em `js/main.js` (atributo `data-a`). Selects usam `data-a2` e `onChange()`.
 - Textos que vêm do banco ou do usuário entram na tela sempre com `esc()`.
-- Identidade visual: azul `#1F5BFF`, grafite `#1A1B1F`, papel `#FAFAFC`, fonte Geist. Crédito "Desenvolvido por NexusUp Company — NexusUp.company" no rodapé.
+- Identidade visual própria do MedUp (v1, `docs/14-identidade-visual.md`): Azul Plantão `#1A4FF0`, Noite `#0B1533`, Areia `#F7F4EF`, Verde Online `#12B886`/Menta `#2EE6A6`, Alarme `#D93A40` (só alarme/192), fonte Plus Jakarta Sans servida em `app/fonts`. Logotipo "medup" minúsculo com "up" azul (`.wm`); símbolo = "+" que é balão com ponto online (`#mark`). Cartões principais com "canto do balão" (inferior esquerdo raio 6–8). Arquivos da marca em `app/brand/`, fontes de geração em `marca/`. Crédito "Desenvolvido por NexusUp Company — NexusUp.company" no rodapé.
 - Ao mudar arquivos do app, subir a versão em `js/config.js` e o nome do cache em `sw.js`.
 - Datas e horas sempre pelos helpers de `js/base.js` (`ymd`, `hm`, `ddmm`, `at`, `wday`, `ym`), que usam o horário de Brasília. Nunca `getHours()`/`getDay()` direto.
 - Segredos só em variáveis de ambiente da Vercel (ex.: `METERED_SECRET_KEY`, lida em `api/turn.js`), nunca no código.

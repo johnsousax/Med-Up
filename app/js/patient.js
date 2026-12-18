@@ -13,7 +13,7 @@ function pGo(s, patch) { const p = ui.p; p.prev.push(p.s); p.s = s; Object.assig
 /* ---------- boas-vindas, planos, pagamento ---------- */
 function sPWelcome() {
   return `<div class="body"><div class="pad" style="padding-top:14px;display:flex;flex-direction:column;min-height:100%">
- <div class="brand" style="color:var(--ink);font-size:26px"><svg viewBox="0 0 120 120"><use href="#mark"/></svg>MedUp</div>
+ <div class="brand" style="color:var(--ink)"><svg viewBox="0 0 120 120"><use href="#mark"/></svg><span class="wm">med<b>up</b></span></div>
  <div style="margin-top:30px"><span class="chip">${I('shield', '')}Médico por assinatura</span>
  <h1 style="margin-top:16px;font-size:36px">Seu médico,<br><span style="color:var(--blue)">a qualquer hora</span><br>e em casa.</h1>
  <p class="muted" style="margin-top:14px;font-size:16px;line-height:1.5">Médico de cabeceira, plantão 24h por vídeo, especialistas, visita em casa e um assistente que lembra seus remédios na hora certa.</p></div>
@@ -271,9 +271,9 @@ function mapSvg(st) {
   const x = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, y = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f;
   return `<div class="map"><svg viewBox="0 0 288 150" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"><rect width="288" height="150" fill="#0f1a3a"/>${[30, 60, 90, 120].map(v => `<path d="M0 ${v}H288" stroke="#1b2a58" stroke-width="1"/>`).join('')}${[48, 96, 144, 192, 240].map(v => `<path d="M${v} 0V150" stroke="#1b2a58" stroke-width="1"/>`).join('')}
  <polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#2f4bb0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
- <polyline points="${pts.slice(0, i + 1).concat([[x, y]]).map(p => p.join(',')).join(' ')}" fill="none" stroke="#5E8BFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+ <polyline points="${pts.slice(0, i + 1).concat([[x, y]]).map(p => p.join(',')).join(' ')}" fill="none" stroke="#7C9BFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
  <circle cx="26" cy="120" r="7" fill="#fff"/><circle cx="262" cy="26" r="9" fill="#16B77B"/><circle cx="262" cy="26" r="15" fill="#16B77B" opacity=".25"/>
- <circle cx="${x}" cy="${y}" r="9" fill="#1F5BFF" stroke="#fff" stroke-width="3"/></svg></div>`;
+ <circle cx="${x}" cy="${y}" r="9" fill="#1A4FF0" stroke="#fff" stroke-width="3"/></svg></div>`;
 }
 function sPVisitStatus() {
   const v = D.visits.find(x => x.id === ui.p.curV); if (!v) return sPHome();
@@ -308,7 +308,7 @@ function sPDocs() {
 function sPDoc() {
   const d = D.documents.find(x => x.id === ui.p.curDoc); if (!d) return sPHome();
   return `<div class="body"><div style="padding-top:6px">${pBar(d.type)}</div><div class="pad col" style="padding-top:0;gap:14px">
- <div class="paper"><div class="row sp"><div class="row" style="gap:8px"><svg viewBox="0 0 120 120" style="width:30px;height:30px"><use href="#mark"/></svg><b style="font-size:16px">MedUp</b></div><span class="mono xs muted">${ddmm(d.issued_at)}</span></div><hr>
+ <div class="paper"><div class="row sp"><div class="row" style="gap:8px"><svg viewBox="0 0 120 120" style="width:30px;height:30px"><use href="#mark"/></svg><span class="wm" style="font-size:17px">med<b>up</b></span></div><span class="mono xs muted">${ddmm(d.issued_at)}</span></div><hr>
  <div class="xs muted">${esc(d.type.toUpperCase())}</div><div style="font-weight:600;margin-top:2px">Paciente: ${esc(d.patient_name || me().name)}</div>
  ${Array.isArray(d.items) && d.items.length ? rxDocHtml(d) : `<div style="margin-top:12px;white-space:pre-line">${esc(d.body)}</div>`}<hr>
  <div class="row sp"><div><div style="font-weight:600">${esc(d.issued_by)}</div><div class="xs muted">CRM-MA (exemplo)</div><div class="xs muted" style="margin-top:6px">Assinatura digital ICP-Brasil (simulada)</div></div><div class="qr"></div></div></div>

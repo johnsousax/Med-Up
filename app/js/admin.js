@@ -18,8 +18,8 @@ function aVisao() {
   const seedSubs = [['Carla Mendes', 'Família', '12/12'], ['Roberto Lima', 'Essencial', '11/12'], ['Fernanda Alves', 'Casa', '11/12'], ['Paulo Henrique', 'Essencial', '10/12']];
   const subs = D.subscriptions.slice().reverse().map(s => [s.holder_name, (planBy(s.plan_code) || {}).name, ddmm(s.started_at), s.status]).concat(seedSubs.map(x => x.concat('ativa'))).slice(0, 7);
   const months = ['Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'], vals = [38, 52, 64, 78, 91, 101, Math.round(T.mrr / 1000)], mx = Math.max(...vals);
-  const chart = `<svg viewBox="0 0 420 170" width="100%">${vals.map((v, i) => { const h = v / mx * 120, x = 14 + i * 58; return `<rect x="${x}" y="${140 - h}" width="40" height="${h}" rx="10" fill="${i === vals.length - 1 ? '#1F5BFF' : '#C9D8FF'}"/><text x="${x + 20}" y="160" text-anchor="middle" font-size="12" fill="#6B7080">${months[i]}</text><text x="${x + 20}" y="${134 - h}" text-anchor="middle" font-size="12" font-weight="600" fill="#1A1B1F">${v}k</text>`; }).join('')}</svg>`;
-  const pl = plans().map((p, i) => [p.name, T.c[p.code] || 0, ['#9DB8FF', '#5E8BFF', '#1F5BFF'][i % 3]]);
+  const chart = `<svg viewBox="0 0 420 170" width="100%">${vals.map((v, i) => { const h = v / mx * 120, x = 14 + i * 58; return `<rect x="${x}" y="${140 - h}" width="40" height="${h}" rx="10" fill="${i === vals.length - 1 ? '#1A4FF0' : '#C9D8FF'}"/><text x="${x + 20}" y="160" text-anchor="middle" font-size="12" fill="#6B7080">${months[i]}</text><text x="${x + 20}" y="${134 - h}" text-anchor="middle" font-size="12" font-weight="600" fill="#1A1B1F">${v}k</text>`; }).join('')}</svg>`;
+  const pl = plans().map((p, i) => [p.name, T.c[p.code] || 0, ['#B9C9FF', '#7C9BFF', '#1A4FF0'][i % 3]]);
   return `<div class="kpis">
   <div class="kpi"><div class="l">Assinantes ativos</div><div class="v">${T.n}</div><div class="d">+${D.subscriptions.length + 23} no mês</div></div>
   <div class="kpi"><div class="l">Receita recorrente (MRR)</div><div class="v">${money0(T.mrr)}</div><div class="d">+8,1% vs. mês anterior</div></div>
@@ -87,6 +87,6 @@ function aSheet() {
 function viewA() {
   const tab = ui.a.tab || 'visao';
   const body = tab === 'escala' ? aEscala() : tab === 'medicos' ? aMedicos() : tab === 'conteudo' ? aConteudo() : aVisao();
-  return `<div class="admin"><header><div class="row"><svg viewBox="0 0 120 120" style="width:34px;height:34px"><use href="#mark"/></svg><div><h3 style="font-size:18px">MedUp · Gestão</h3><div class="muted xs">Operação, escala, médicos e conteúdo</div></div></div><span class="chip g"><span class="live"></span>Ao vivo</span></header>
+  return `<div class="admin"><header><div class="row"><svg viewBox="0 0 120 120" style="width:34px;height:34px"><use href="#mark"/></svg><div><h3 style="font-size:18px"><span class="wm">med<b>up</b></span> · Gestão</h3><div class="muted xs">Operação, escala, médicos e conteúdo</div></div></div><span class="chip g"><span class="live"></span>Ao vivo</span></header>
  ${aTabs()}<main>${body}<div class="muted xs" style="text-align:center">Painel de demonstração. Números com base ilustrativa somados aos dados deste ambiente. Desenvolvido por NexusUp Company — NexusUp.company</div></main>${aSheet()}</div>`;
 }

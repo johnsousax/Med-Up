@@ -1,6 +1,16 @@
 # Histórico de versões
 
 
+
+## v0.6.0 — 18/12/2026 — Identidade visual própria
+- Símbolo novo: o "+" que conversa (balão) com o ponto verde de "médico online".
+- Logotipo "medup" em Plus Jakarta Sans ExtraBold, "up" em Azul Plantão.
+- Paleta: Azul Plantão, Noite, Areia, Verde Online/Menta, Névoa, Pêssego, Âmbar e Alarme (só emergência).
+- Fonte servida pelo próprio app (sem Google Fonts; funciona offline).
+- Ícones do app, favicon SVG, apple-touch-icon, ícone maskable e imagem de compartilhamento 1200×630.
+- Motivo "canto do balão" nos cartões principais e no chat.
+- Manual em `docs/14-identidade-visual.md`; arquivos em `app/brand/`; geração em `marca/`.
+
 ## v0.5.1 — 18/12/2026 — Links curtos
 - Link do médico agora é curto: `medup-eight.vercel.app/c/K7P3QX9M2D` (convite de 10 caracteres, vale 24 h, sem a chave do ambiente).
 - Mensagem do WhatsApp mais curta: "Ana está no plantão MedUp. Atender: <link>".
