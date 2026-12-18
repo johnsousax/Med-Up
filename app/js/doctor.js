@@ -11,7 +11,7 @@ const apptsOf = (d, day) => D.appointments.filter(a => a.doctor_id === d.id && y
 
 function sDHome() {
   const d = curDoc(), t = today();
-  const aguard = D.queue.filter(q => q.status === 'aguardando'), emc = D.queue.filter(q => q.status === 'em_consulta');
+  const aguard = D.queue.filter(q => q.status === 'aguardando' && qLive(q)), emc = D.queue.filter(q => q.status === 'em_consulta' && qLive(q));
   const done = D.queue.filter(q => q.status === 'finalizada' && q.doctor_name === d.name && ymd(q.ended_at || q.created_at) === t).length + apptsOf(d, t).filter(a => a.status === 'realizada').length;
   const ap = apptsOf(d, t).filter(a => a.status !== 'cancelada'), sh = myShiftNow(d);
   return `<div class="body"><div class="pad" style="padding-top:6px">
@@ -155,7 +155,7 @@ function viewD() {
   const d = ui.d; let inner;
   if (d.s === 'call') { const q = D.queue.find(x => x.id === d.callId); if (!q || q.status === 'finalizada') { d.s = 'home'; d.callId = null; ss.set('medup-dcall', null); } }
   if (d.pendingQ && d.s !== 'call') {   // veio pelo link (ou recarregou no meio da chamada)
-    const q = D.queue.find(x => x.id === d.pendingQ), viva = q && ['aguardando', 'em_consulta'].includes(q.status);
+    const q = D.queue.find(x => x.id === d.pendingQ), viva = qLive(q);
     if (viva) inner = sDIncoming(q);
     else if (!q && !(NET.synced > ui.bootAt)) inner = sDIncoming(null);
     else { d.pendingQ = null; ss.set('medup-dcall', null); localToast('d', q ? 'Essa chamada já terminou.' : 'Chamada não encontrada nesta demonstração.'); }

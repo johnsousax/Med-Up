@@ -137,6 +137,11 @@ function newWorkspace() {
   const u = new URL(location.href); if (u.searchParams.has('w')) { u.searchParams.set('w', WS); history.replaceState(null, '', u); }
   D = null; NET.pending = [];
 }
+/* chamada viva: quem esperou mais de 30 min sem ser atendido, ou consulta aberta há mais de 3 h,
+   foi abandonada (app fechado, bateria). Some da fila e não conta na posição dos outros. */
+const QWAIT_MAX = 30 * 60000, QCALL_MAX = 3 * 3600000;
+const qLive = q => !!q && (q.status === 'aguardando' ? Date.now() - Date.parse(q.created_at) < QWAIT_MAX
+  : q.status === 'em_consulta' ? Date.now() - Date.parse(q.started_at || q.created_at) < QCALL_MAX : false);
 const shareLink = (extra = '') => location.origin + location.pathname + '?w=' + WS + extra;
 
 /* ---------------- regras de negócio ---------------- */

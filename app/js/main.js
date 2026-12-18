@@ -314,7 +314,7 @@ function act(a, d, el) {
     case 'd-avail': { const c = curDoc(); put('medup_doctors', { id: c.id, online: !c.online }); log(c.name + (c.online ? ' ficou disponível' : ' entrou em pausa')); render(); break; }
     case 'd-accept': { const q = D.queue.find(x => x.id === d.id);
       if (q && q.status === 'em_consulta') { act('d-join', d, el); break; }
-      if (!q || q.status !== 'aguardando') { dd.pendingQ = null; ss.set('medup-dcall', null); localToast('d', 'Essa chamada já terminou.'); render(); break; }
+      if (!q || q.status !== 'aguardando' || !qLive(q)) { dd.pendingQ = null; ss.set('medup-dcall', null); localToast('d', 'Essa chamada já terminou.'); render(); break; }
       acceptQ(d.id, 'manual'); dd.callId = d.id; dd.s = 'call'; dd.pendingQ = null; ss.set('medup-dcall', d.id); render(); rtcStartDoctor(d.id); break; }
     case 'd-join': dd.callId = d.id; dd.s = 'call'; dd.pendingQ = null; ss.set('medup-dcall', d.id); render(); if (!RTC.d || RTC.d.qid !== d.id) rtcStartDoctor(d.id); break;
     case 'd-later': dd.pendingQ = null; ss.set('medup-dcall', null); render(); break;
@@ -410,7 +410,7 @@ const inCallUi = () => (ui.p.curQ && ['calling', 'call'].includes(ui.p.s)) || ui
 setInterval(() => { if (!D) return; if (inCallUi()) pull(false); rtcTick(); }, 1000);
 setInterval(() => { if (!document.hidden && D) pull(false); }, MEDUP_CONFIG.pollMs);
 setInterval(() => { if (D) checkAlarms(); }, 15000);
-setInterval(() => { if (D && ui.role === 'd' && ui.d.s === 'home' && D.queue.some(q => q.status === 'aguardando')) softRender(); }, 15000);
+setInterval(() => { if (D && ui.role === 'd' && ui.d.s === 'home' && D.queue.some(q => q.status === 'aguardando' && qLive(q))) softRender(); }, 15000);
 /* ---------- atualização sozinha ----------
    Quem deixa o app aberto no celular continuaria com o código antigo. A cada 2 min (e ao voltar para o app)
    ele confere a versão publicada; se mudou, recarrega na primeira hora segura: fora de chamada, sem folha

@@ -12,7 +12,7 @@ function aTabs() {
   return `<div class="atabs">${[['visao', 'Visão geral'], ['escala', 'Escala do plantão'], ['medicos', 'Médicos'], ['conteudo', 'Vídeo do dia']].map(([k, t]) => `<button class="${ui.a.tab === k ? 'on' : ''}" data-a="a-tab" data-v="${k}">${t}</button>`).join('')}</div>`;
 }
 function aVisao() {
-  const T = totals(), fin = D.queue.filter(q => q.status === 'finalizada').length, wait = D.queue.filter(q => q.status === 'aguardando').length;
+  const T = totals(), fin = D.queue.filter(q => q.status === 'finalizada').length, wait = D.queue.filter(q => q.status === 'aguardando' && qLive(q)).length;
   const online = D.doctors.filter(d => d.online && d.status === 'ativo').length, now = Date.now();
   const holes = D.shifts.filter(s => Date.parse(s.ends_at) > now && (s.status === 'descoberto' || s.status === 'troca_pedida')).length;
   const seedSubs = [['Carla Mendes', 'Família', '12/12'], ['Roberto Lima', 'Essencial', '11/12'], ['Fernanda Alves', 'Casa', '11/12'], ['Paulo Henrique', 'Essencial', '10/12']];
