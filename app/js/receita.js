@@ -157,7 +157,7 @@ function rxForm(r) {
 }
 function rxSheet() {
   const r = rxState(); if (!r) return '';
-  const q = D.queue.find(x => x.id === r.qid), kid = r.anos != null && r.anos < 12;
+  const q = D.queue.find(x => x.id === r.qid);
   return `<div class="sheet-bg" data-a="sheet-bg" style="z-index:80"><div class="sheet rxs"><div class="grab"></div>
   <div class="row sp"><h2>Receita</h2><span class="chip">${r.items.length} ${r.items.length === 1 ? 'item' : 'itens'}</span></div>
   <div class="rxpt"><div style="flex:1;min-width:0"><b>${esc(q.patient_name)}</b><div class="muted xs" id="rx-sub">${rxSub(r)}</div></div>

@@ -13,5 +13,5 @@ const MEDUP_CONFIG = {
   turn: { urls: ['turn:global.relay.metered.ca:80', 'turn:global.relay.metered.ca:80?transport=tcp', 'turn:global.relay.metered.ca:443', 'turns:global.relay.metered.ca:443?transport=tcp'],
     username: '56994fade35c139026f7cf06', credential: '9BC/6nSWKy37AI1q' },
   turnApi: null,     // ou endereço que devolve as credenciais (Metered: 'https://<app>.metered.live/api/v1/turn/credentials?apiKey=…')
-  version: '0.4.6'
+  version: '0.4.7'
 };

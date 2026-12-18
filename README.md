@@ -8,6 +8,8 @@ Telemedicina por assinatura: médico de referência, plantão 24h por vídeo, es
 
 ---
 
+- Auditoria de 18/12/2026: [AUDITORIA.md](AUDITORIA.md)
+
 ## O que já funciona
 
 | Área | O que dá para fazer |

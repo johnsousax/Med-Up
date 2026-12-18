@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## v0.4.7 — 18/12/2026 · Auditoria completa (ver AUDITORIA.md)
+- Chamadas abandonadas (30 min esperando ou 3 h em consulta) saem da fila do médico, da gestão e da posição dos outros pacientes; link antigo avisa que a chamada terminou.
+- Gravação recusada pelo banco aparece na tela e a mudança é desfeita (antes sumia em silêncio).
+- Título de documento escapado; selects da gestão com rótulo acessível; área de toque maior nos botões pequenos; tags de compartilhamento (og).
+- Novo teste `tests/auditoria.py`.
+
 ## v0.4.6 — 18/12/2026 · Chamada estável em internet fraca (4G/5G de rua)
 - **Qualidade adaptativa:** cada lado mede o próprio envio a cada 2 s (perda, atraso, banda) e desce ou sobe um degrau: 600 kbps → 350 kbps (menor) → 180 kbps (menor, 15 qps) → só áudio. Volta sozinho quando a internet melhora.
 - **Áudio com prioridade** sobre o vídeo; vídeo prefere manter a fluidez a manter a nitidez (`maintain-framerate`, `contentHint = motion`), câmera em 24 qps.

@@ -2,7 +2,7 @@
 'use strict';
 
 function pBar(title, back = true) {
-  return `<div class="top">${back ? `<button class="back" data-a="p-back" aria-label="Voltar">${I('back')}</button>` : ''}<h2>${title}</h2></div>`;
+  return `<div class="top">${back ? `<button class="back" data-a="p-back" aria-label="Voltar">${I('back')}</button>` : ''}<h2>${esc(title)}</h2></div>`;
 }
 function pTabs() {
   const T = [['home', 'Início', 'home'], ['meds', 'Remédios', 'pill'], ['agenda', 'Agenda', 'cal'], ['docs', 'Documentos', 'doc'], ['perfil', 'Perfil', 'user']];
@@ -167,7 +167,7 @@ const docLink = q => shareLink('&v=medico&q=' + q.id);                       // 
 const docLinkMsg = q => q.patient_name + ' está esperando no plantão MedUp. Toque para atender: ' + docLink(q);
 function sPCalling() {
   const q = myQ(), h = refDoc();
-  const pos = q ? D.queue.filter(x => x.status === 'aguardando' && Date.parse(x.created_at) <= Date.parse(q.created_at)).length : 1;
+  const pos = q ? Math.max(1, D.queue.filter(x => x.status === 'aguardando' && qLive(x) && Date.parse(x.created_at) <= Date.parse(q.created_at)).length) : 1;
   return `<div class="body" style="display:flex"><div class="pad col" style="flex:1;align-items:center;justify-content:center;text-align:center;gap:18px">
  <div style="position:relative"><div class="spin"></div><div class="av" style="position:absolute;inset:9px;width:auto;height:auto">${DOC_AV}</div></div>
  <div><h2>${docAvail() ? 'Chamando ' + esc(h.name) + '…' : 'Médicos em atendimento'}</h2>
@@ -380,7 +380,7 @@ function viewP() {
   if (p.s === 'calling') { const q = myQ(); if (q && q.status === 'em_consulta') p.s = 'call'; else if (q && q.status === 'finalizada') p.s = 'summary'; else if (!q || q.status === 'cancelada') p.s = 'home'; }
   if (p.s === 'call') { const q = myQ(); if (q && q.status === 'finalizada') p.s = 'summary'; }
   if (p.restoreQ) {
-    const q = D.queue.find(x => x.id === p.restoreQ), viva = q && ['aguardando', 'em_consulta'].includes(q.status);
+    const q = D.queue.find(x => x.id === p.restoreQ), viva = qLive(q);
     if (viva && planCode()) { p.curQ = q.id; p.s = q.status === 'aguardando' ? 'calling' : 'call'; p.prev = ['home']; p.restoreQ = null; }
     else if (q || NET.synced > ui.bootAt) { p.restoreQ = null; if (!viva) ss.set('medup-pcall', null); }
   }

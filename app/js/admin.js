@@ -12,7 +12,7 @@ function aTabs() {
   return `<div class="atabs">${[['visao', 'Visão geral'], ['escala', 'Escala do plantão'], ['medicos', 'Médicos'], ['conteudo', 'Vídeo do dia']].map(([k, t]) => `<button class="${ui.a.tab === k ? 'on' : ''}" data-a="a-tab" data-v="${k}">${t}</button>`).join('')}</div>`;
 }
 function aVisao() {
-  const T = totals(), fin = D.queue.filter(q => q.status === 'finalizada').length, wait = D.queue.filter(q => q.status === 'aguardando').length;
+  const T = totals(), fin = D.queue.filter(q => q.status === 'finalizada').length, wait = D.queue.filter(q => q.status === 'aguardando' && qLive(q)).length;
   const online = D.doctors.filter(d => d.online && d.status === 'ativo').length, now = Date.now();
   const holes = D.shifts.filter(s => Date.parse(s.ends_at) > now && (s.status === 'descoberto' || s.status === 'troca_pedida')).length;
   const seedSubs = [['Carla Mendes', 'Família', '12/12'], ['Roberto Lima', 'Essencial', '11/12'], ['Fernanda Alves', 'Casa', '11/12'], ['Paulo Henrique', 'Essencial', '10/12']];
@@ -43,7 +43,7 @@ function aEscala() {
     if (!s) return '<td><span class="muted xs">—</span></td>';
     const d = docById(s.doctor_id), bad = s.status !== 'escalado';
     return `<td class="${bad ? 'hole' : ''}"><div class="sm"><b>${d ? esc(d.name) : 'Sem médico'}</b></div><div class="xs ${bad ? '' : 'muted'}">${s.status === 'troca_pedida' ? 'Troca pedida' : s.status === 'descoberto' ? 'Turno aberto' : 'Escalado'}</div>
-    ${bad ? `<select class="field mini" data-a2="a-assign" data-id="${s.id}"><option value="">Escalar médico…</option>${pls.filter(p => p.id !== s.doctor_id).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>` : ''}</td>`;
+    ${bad ? `<select class="field mini" aria-label="Escalar médico no turno" data-a2="a-assign" data-id="${s.id}"><option value="">Escalar médico…</option>${pls.filter(p => p.id !== s.doctor_id).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>` : ''}</td>`;
   };
   return `<div class="card"><div class="row sp"><h3>Escala do plantão 24h · próximos 7 dias</h3><span class="chip">2 turnos de 12 h por dia</span></div>
  <div class="scrollx"><table class="esc" style="margin-top:10px"><tr><th>Dia</th><th>Dia · 07h–19h</th><th>Noite · 19h–07h</th></tr>
@@ -65,7 +65,7 @@ function aConteudo() {
  <p class="muted sm" style="margin-top:6px;line-height:1.45">Um vídeo curto por dia na tela inicial do paciente. Fluxo: roteiro → revisão médica → aprovado → publicado (com o link do vídeo).</p>
  <div class="scrollx"><table style="margin-top:8px"><tr><th>Data</th><th>Tema</th><th>Assunto</th><th>Status</th><th>Revisor</th></tr>
  ${list.map(v => `<tr class="${v.publish_date === t ? 'today' : ''}"><td>${v.publish_date ? dayLabel(v.publish_date) : '—'}</td><td>${esc(v.title)}</td><td class="muted">${esc(v.theme || '')}</td>
- <td><select class="field mini" data-a2="a-vstatus" data-id="${v.id}">${Object.entries(VID_ST).map(([k, s]) => `<option value="${k}" ${v.status === k ? 'selected' : ''}>${s[0]}</option>`).join('')}</select></td><td class="muted xs">${esc(v.reviewer || '—')}</td></tr>`).join('')}</table></div>
+ <td><select class="field mini" aria-label="Status do vídeo" data-a2="a-vstatus" data-id="${v.id}">${Object.entries(VID_ST).map(([k, s]) => `<option value="${k}" ${v.status === k ? 'selected' : ''}>${s[0]}</option>`).join('')}</select></td><td class="muted xs">${esc(v.reviewer || '—')}</td></tr>`).join('')}</table></div>
  <p class="muted xs" style="margin-top:10px">Para publicar, o vídeo precisa de um link (Mux, Cloudflare Stream ou outro). Sem link, o paciente vê "Em produção".</p></div>`;
 }
 function aSheet() {

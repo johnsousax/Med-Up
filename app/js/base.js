@@ -125,11 +125,16 @@ async function flush() {
     try { await rpc('medup_save', { p_key: WS, p_table: t, p_row: r }); NET.pending.shift(); NET.online = true; NET.err = null; }
     catch (e) {
       const msg = String(e.message || e);
-      if (e.status && e.status < 500 && e.status !== 408 && e.status !== 429) { console.warn('MedUp: gravação recusada', t, msg); NET.pending.shift(); continue; }
+      if (e.status && e.status < 500 && e.status !== 408 && e.status !== 429) {
+        console.warn('MedUp: gravação recusada', t, msg); NET.pending.shift(); NET.wseq++; NET.refused = true;   // relê tudo do banco: desfaz a mudança na tela
+        if (typeof localToast === 'function') { localToast(ui.role || 'p', 'Não foi possível salvar: ' + msg + '.'); if (typeof render === 'function') setTimeout(render, 0); }
+        continue;
+      }
       NET.online = false; NET.err = msg; NET.busy = false; onNet(); setTimeout(flush, 4000); return;
     }
   }
-  NET.busy = false; onNet(); pull(false);
+  NET.busy = false; onNet();
+  if (NET.refused) { NET.refused = false; pull(true); } else pull(false);
 }
 function newWorkspace() {
   WS = newId();
@@ -137,6 +142,11 @@ function newWorkspace() {
   const u = new URL(location.href); if (u.searchParams.has('w')) { u.searchParams.set('w', WS); history.replaceState(null, '', u); }
   D = null; NET.pending = [];
 }
+/* chamada viva: quem esperou mais de 30 min sem ser atendido, ou consulta aberta há mais de 3 h,
+   foi abandonada (app fechado, bateria). Some da fila e não conta na posição dos outros. */
+const QWAIT_MAX = 30 * 60000, QCALL_MAX = 3 * 3600000;
+const qLive = q => !!q && (q.status === 'aguardando' ? Date.now() - Date.parse(q.created_at) < QWAIT_MAX
+  : q.status === 'em_consulta' ? Date.now() - Date.parse(q.started_at || q.created_at) < QCALL_MAX : false);
 const shareLink = (extra = '') => location.origin + location.pathname + '?w=' + WS + extra;
 
 /* ---------------- regras de negócio ---------------- */

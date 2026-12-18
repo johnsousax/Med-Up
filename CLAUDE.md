@@ -42,6 +42,8 @@ python3 tests/cadastro_video.py 1400 900 d   # cadastro + vídeo (dois navegador
 python3 tests/cadastro_video.py 390 844 m
 python3 tests/receituario.py 1400 900 d      # receituário (criança e adulto)
 python3 tests/receituario.py 390 844 m
+python3 tests/auditoria.py 1400 900 d      # regressão da auditoria (fila, gravação recusada, XSS, atualização)
+python3 tests/auditoria.py 390 844 m
 ```
 O teste usa um banco simulado (`tests/mock_banco.py`) e falha se algum fluxo quebrar.
 
