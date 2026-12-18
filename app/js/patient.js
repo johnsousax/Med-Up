@@ -2,7 +2,7 @@
 'use strict';
 
 function pBar(title, back = true) {
-  return `<div class="top">${back ? `<button class="back" data-a="p-back" aria-label="Voltar">${I('back')}</button>` : ''}<h2>${title}</h2></div>`;
+  return `<div class="top">${back ? `<button class="back" data-a="p-back" aria-label="Voltar">${I('back')}</button>` : ''}<h2>${esc(title)}</h2></div>`;
 }
 function pTabs() {
   const T = [['home', 'Início', 'home'], ['meds', 'Remédios', 'pill'], ['agenda', 'Agenda', 'cal'], ['docs', 'Documentos', 'doc'], ['perfil', 'Perfil', 'user']];

@@ -374,3 +374,7 @@ tr.today td{background:#F3F6FF}
 .vtip .simb{display:block;margin:12px auto 2px;background:none}
 .vtip .btn.ghost{background:#fff;border:1px solid rgba(31,91,255,.2)}
 .incopen{display:inline-block;margin-top:14px;padding:11px 20px;border-radius:14px;background:#fff;color:var(--blue);font-weight:700;font-size:15px;text-decoration:none}
+/* auditoria 18/12: área de toque de pelo menos ~32 px nos botões pequenos, sem mudar o visual */
+button.muted.sm, .kpi .d .linkb { position:relative }
+button.muted.sm::after, .kpi .d .linkb::after { content:''; position:absolute; inset:-8px -6px }
+button.chip { min-height:32px }
