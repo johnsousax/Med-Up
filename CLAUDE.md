@@ -6,7 +6,7 @@ Responder sempre em **português**. O dono do projeto é o Jon (NexusUp Company)
 - Produto: telemedicina por assinatura (ver `docs/01-visao-geral.md`).
 - Fase: **protótipo funcional** com dados fictícios. Não colocar dados de pacientes reais.
 - Publicação: Vercel, projeto `medup` (https://medup-eight.vercel.app). Publicar e conferir sem pedir para o Jon rodar comandos.
-- Banco provisório: Supabase do **Katalogu** (`xrejrjdlsvlnjrravlxd`). Tudo do MedUp usa o prefixo `medup_`.
+- Banco: Supabase `nukdhyvnotaxibfiflel` (desde 18/12/2026; antes ficava no Katalogu). O projeto é **compartilhado** com outros sistemas do Jon (GLAM, oratória, Radix, peças, tráfego, Fluxo Zero): tudo do MedUp usa o prefixo `medup_` e nada fora dele pode ser tocado.
 
 ## Regras do código
 - Site estático, sem build: HTML + CSS + JS em `app/`. Scripts clássicos que compartilham o escopo global, carregados na ordem do `index.html`.
@@ -21,10 +21,15 @@ Responder sempre em **português**. O dono do projeto é o Jon (NexusUp Company)
 - Segredos só em variáveis de ambiente da Vercel (ex.: `METERED_SECRET_KEY`, lida em `api/turn.js`), nunca no código.
 
 ## Regras do banco
-- Nunca mexer em tabelas do Katalogu.
+- Nunca mexer em tabelas ou funções sem o prefixo `medup_` (são de outros sistemas, alguns com dados reais).
 - Nada de `delete`, `drop`, `truncate` ou `revoke` nas migrações do protótipo: remover = preencher `deleted_at` (exclusão lógica) ou `active = false`.
-- RLS ligado em todas as tabelas `medup_*`, **sem políticas**. O app só acessa pelas funções `medup_state` (ler) e `medup_save` (gravar), que exigem a chave do ambiente.
-- Tabela nova: criar com `workspace_id` + índice, ligar RLS, incluir em `medup_state`, na lista `allowed` de `medup_save` e em `COL` no `js/base.js`.
+- RLS ligado em todas as tabelas `medup_*`, **sem políticas**. O app só acessa por funções:
+  - dono do ambiente (chave no aparelho): `medup_state`, `medup_save`, `medup_invite`, `medup_member_remove`;
+  - médico/gestão convidado (sessão): `medup_invite_info`, `medup_register`, `medup_login`, `medup_session_state`, `medup_session_save`, `medup_logout`.
+  - Funções internas (`medup_payload`, `medup_write`, `medup_seed`, `medup_rows`, `medup_new_session`, `medup_session_member`) são *security invoker*: chamadas de fora, o RLS barra.
+- Login do MedUp é próprio (bcrypt + sessões em `medup_sessions`), **não** o Auth do Supabase, para não misturar com usuários dos outros sistemas do projeto. A chave do ambiente nunca vai em link para outra pessoa: o link do médico leva convite (`c=`, 24 h).
+- Limite de 240 gravações por minuto por ambiente (`medup_write`).
+- Tabela nova: criar com `workspace_id` + índice, ligar RLS, incluir em `medup_payload`, nas listas de `medup_save`/`medup_session_save` (conforme o papel) e em `COL` no `js/base.js`.
 - Cada mudança de banco vira um arquivo novo em `supabase/migrations/` com o mesmo SQL aplicado.
 
 ## Regras de saúde (não negociáveis)

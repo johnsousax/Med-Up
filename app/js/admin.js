@@ -51,9 +51,18 @@ function aEscala() {
  <p class="muted xs" style="margin-top:10px">Turnos abertos e trocas pedidas pelos médicos aparecem em vermelho. Ao escalar, o médico vê o turno no app dele.</p></div>
  <div class="card"><h3>Plantonistas</h3><div class="scrollx"><table style="margin-top:6px"><tr><th>Médico</th><th>Turnos na semana</th><th>Status agora</th></tr>${pls.map(p => `<tr><td>${esc(p.name)}</td><td>${D.shifts.filter(s => s.doctor_id === p.id && days.includes(ymd(s.starts_at))).length}</td><td><span class="chip ${p.online ? 'g' : ''}">${p.online ? 'Online' : 'Offline'}</span></td></tr>`).join('')}</table></div></div>`;
 }
+function aAcessos() {
+  if (isMember()) return '';
+  const ms = D.members || [];
+  return `<div class="card"><div class="row sp" style="flex-wrap:wrap;gap:10px"><div><h3>Acessos com login</h3><div class="muted xs" style="margin-top:2px">Médicos e gestores entram com e-mail e senha. A chave deste ambiente não sai deste aparelho.</div></div>
+  <div class="row" style="gap:8px"><button class="btn ghost sm2" data-a="a-invite" data-v="medico">Convidar médico</button><button class="btn ghost sm2" data-a="a-invite" data-v="gestao">Convidar gestão</button></div></div>
+  ${ms.length ? `<div class="scrollx"><table style="margin-top:8px"><tr><th>Nome</th><th>E-mail</th><th>Papel</th><th></th></tr>
+  ${ms.map(m => `<tr><td><b>${esc(m.name)}</b></td><td class="xs">${esc(m.email)}</td><td>${m.role === 'gestao' ? 'Gestão' : 'Médico'}</td><td><button class="linkb2 r" data-a="a-member-rm" data-id="${m.id}" aria-label="Remover acesso de ${esc(m.name)}">Remover acesso</button></td></tr>`).join('')}</table></div>`
+  : '<p class="muted sm" style="margin-top:10px">Ninguém entrou por convite ainda. O link que o paciente manda ao médico já é um convite.</p>'}</div>`;
+}
 function aMedicos() {
   const role = { referencia: 'Referência', plantao: 'Plantão', especialista: 'Especialista', visitas: 'Visitas' };
-  return `<div class="card"><div class="row sp"><h3>Equipe médica</h3><button class="btn sm2" data-a="a-sheet" data-v="doc">${I('user-plus')}Cadastrar médico</button></div>
+  return aAcessos() + `<div class="card"><div class="row sp"><h3>Equipe médica</h3><button class="btn sm2" data-a="a-sheet" data-v="doc">${I('user-plus')}Cadastrar médico</button></div>
  <div class="scrollx"><table style="margin-top:8px"><tr><th>Médico</th><th>Área</th><th>CRM / RQE</th><th>Função</th><th>Status</th></tr>
  ${D.doctors.map(d => `<tr><td><b>${esc(d.name)}</b></td><td>${esc(d.specialty)}</td><td class="mono xs">${esc((d.uf || '') + ' ' + (d.crm || ''))}${d.rqe ? ' · ' + esc(d.rqe) : ''}</td><td>${role[d.role] || ''}</td>
  <td>${d.status === 'em_validacao' ? `<button class="btn sm2" data-a="a-validate" data-id="${d.id}">Validar CRM</button>` : `<span class="chip ${d.status === 'ativo' ? (d.online ? 'g' : '') : 'r'}">${d.status === 'ativo' ? (d.online ? 'Online' : 'Ativo') : 'Inativo'}</span>`}</td></tr>`).join('')}</table></div>

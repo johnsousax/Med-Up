@@ -16,7 +16,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path=exe)
     c = b.new_context(viewport={'width': W, 'height': H}, service_workers='block')
     c.route('**/fonts.g*/**', lambda r: r.abort())
-    c.route('https://xrejrjdlsvlnjrravlxd.supabase.co/rest/v1/rpc/*', mock.handle)
+    c.route('https://nukdhyvnotaxibfiflel.supabase.co/rest/v1/rpc/*', mock.handle)
     c.route('**/api/turn*', mock.api_turn)
     pg = c.new_page()
     pg.on('pageerror', lambda e: errs.append('PAGE ' + str(e)))
@@ -52,13 +52,13 @@ with sync_playwright() as p:
         if route.request.url.endswith('/medup_save') and a.get('p_table') == 'medup_health_logs':
             return route.fulfill(status=400, content_type='application/json', body=json.dumps({'message': 'conteúdo grande demais'}))
         return mock.handle(route)
-    pg.route('https://xrejrjdlsvlnjrravlxd.supabase.co/rest/v1/rpc/*', recusa)
+    pg.route('https://nukdhyvnotaxibfiflel.supabase.co/rest/v1/rpc/*', recusa)
     antes = pg.evaluate("D.health.length")
     pg.evaluate("ui.role='p'; render(); put('medup_health_logs', { id: newId(), kind: 'pressao', value: '12/8' })")
     pg.wait_for_timeout(2500)
     assert 'Não foi possível salvar' in pg.inner_text('body'), pg.inner_text('body')[:300]
     assert pg.evaluate("D.health.length") == antes, 'mudança recusada ficou na tela'
-    pg.unroute('https://xrejrjdlsvlnjrravlxd.supabase.co/rest/v1/rpc/*')
+    pg.unroute('https://nukdhyvnotaxibfiflel.supabase.co/rest/v1/rpc/*')
     print('gravação recusada avisada: ok')
 
     # 3) título de documento vindo do banco não vira HTML
@@ -90,7 +90,7 @@ with sync_playwright() as p:
     # 6) horário de Brasília em qualquer fuso: São Luís, Manaus (−1 h) e Lisboa (+3 h) veem as mesmas horas
     def relogio(tz):
         cx = b.new_context(viewport={'width': W, 'height': H}, timezone_id=tz, service_workers='block')
-        cx.route('**/fonts.g*/**', lambda r: r.abort()); cx.route('https://xrejrjdlsvlnjrravlxd.supabase.co/rest/v1/rpc/*', mock.handle); cx.route('**/api/turn*', mock.api_turn)
+        cx.route('**/fonts.g*/**', lambda r: r.abort()); cx.route('https://nukdhyvnotaxibfiflel.supabase.co/rest/v1/rpc/*', mock.handle); cx.route('**/api/turn*', mock.api_turn)
         px = cx.new_page(); px.goto(f'http://localhost:8790/?w={WS}'); px.wait_for_timeout(1300)
         v = px.evaluate("""(() => { const t = at('2026-12-18', '10:00'); const doc = D.doctors.find(d => d.role !== 'especialista') || D.doctors[0];
           let dia = null; for (let i = 1; i < 8 && !dia; i++) { const d = ymd(addDays(Date.now(), i)); if (freeSlots(refDoc(), d, ['teleconsulta', 'retorno']).length) dia = d; }

@@ -163,8 +163,8 @@ function sPTriage() {
  </div></div>`;
 }
 const myQ = () => D.queue.find(x => x.id === ui.p.curQ);
-const docLink = q => shareLink('&v=medico&q=' + q.id);                       // link do médico: abre direto nesta chamada
-const docLinkMsg = q => q.patient_name + ' está esperando no plantão MedUp. Toque para atender: ' + docLink(q);
+const docLink = q => docInviteLink(q);                                       // link do médico: convite de 24 h para esta chamada, sem a chave
+const docLinkMsg = q => q.patient_name + ' está esperando no plantão MedUp. Toque para atender: ' + (docLink(q) || '');
 function sPCalling() {
   const q = myQ(), h = refDoc();
   const pos = q ? Math.max(1, D.queue.filter(x => x.status === 'aguardando' && qLive(x) && Date.parse(x.created_at) <= Date.parse(q.created_at)).length) : 1;
@@ -176,7 +176,8 @@ function sPCalling() {
  <div class="card sm vtip" style="text-align:left;width:100%"><b>Teste de vídeo de verdade</b><div style="margin-top:4px;line-height:1.45">${ui.p.linkSent
    ? 'Link enviado. Quando o médico abrir e tocar em <b>Atender</b>, o vídeo começa aqui sozinho. A chamada fica esperando por ele.'
    : `Mande este link para o médico: ele abre direto na chamada. Sem link, em <b data-until="${ui.p.autoAt || 0}">40</b> s o atendimento é simulado.`}</div>
-  ${q ? `<input class="dlink" id="doc-link" data-a="sel-link" readonly value="${esc(docLink(q))}" aria-label="Link do médico">
+  ${q && !docLink(q) ? (INVS[q.id] && INVS[q.id].err ? `<div class="dlink wait">Não consegui gerar o link: ${esc(INVS[q.id].err)} <button class="linkb2" data-a="inv-retry">Tentar de novo</button></div>` : '<div class="dlink wait">Gerando link seguro para o médico…</div>') : ''}
+  ${q && docLink(q) ? `<input class="dlink" id="doc-link" data-a="sel-link" readonly value="${esc(docLink(q))}" aria-label="Link do médico">
   <div class="grid2" style="margin-top:10px"><a class="btn sm2 wa" data-a="doc-link-wa" href="https://wa.me/?text=${encodeURIComponent(docLinkMsg(q))}" target="_blank" rel="noopener">${I('chat')}WhatsApp</a><button class="btn ghost sm2" data-a="copy-doc-link">Copiar link</button></div>` : ''}
   <button class="linkb2 simb" data-a="sim-accept">Simular atendimento agora</button></div>
  <button class="btn ghost" data-a="cancel-call">Cancelar chamada</button>

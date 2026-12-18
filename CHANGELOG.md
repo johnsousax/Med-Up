@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## v0.5.0 — 18/12/2026 · Banco próprio e login por convite
+- **Banco novo:** o MedUp saiu do Supabase do Katalogu e foi para o projeto `nukdhyvnotaxibfiflel` (conta conectada), com as mesmas tabelas `medup_*` e os mesmos dados de exemplo. Ambientes de teste antigos não vieram (dados fictícios).
+- **Login de verdade para médico e gestão:** o link que o paciente manda leva só um **convite** de 24 h (`c=`), não a chave. O médico cria o acesso (nome, e-mail, senha de 8+ caracteres) ou entra com e-mail e senha. Senha com bcrypt no banco, sessão de 30 dias, bloqueio de 15 min após 5 senhas erradas, botão Sair.
+- **Permissões por papel:** médico vê fila, agenda e prontuários, mas não recebe cadastro, pagamentos nem a conversa do paciente com o assistente, e só grava tabelas clínicas e de agenda. Gestão também edita vídeos.
+- **Gestão > Médicos > Acessos com login:** lista quem entrou, convida médico ou gestão e remove o acesso na hora (derruba as sessões).
+- **Limite de 240 gravações por minuto** por ambiente, além do limite de 3.000 linhas por tabela.
+- Login próprio do MedUp (não o Auth do Supabase) para não se misturar com os usuários dos outros sistemas do mesmo projeto.
+
 ## v0.4.8 — 18/12/2026 · Credencial do vídeo no servidor e horário de Brasília
 - **`/api/turn` (Vercel):** devolve os servidores do vídeo com credencial temporária da Metered (48 h, reemitida a cada 24 h, como a Metered recomenda). A chave secreta fica nas variáveis de ambiente `METERED_DOMAIN` e `METERED_SECRET_KEY`; a credencial fixa saiu do código. Aceita só pedidos do próprio site. O service worker nunca guarda `/api/`.
 - **Horário de Brasília em tudo:** datas e horas (agenda, horários livres, lembretes, idade, mês dos limites) seguem America/Sao_Paulo, não o fuso do aparelho. Celular em Manaus ou em viagem vê as mesmas horas que o médico.

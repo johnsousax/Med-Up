@@ -12,9 +12,12 @@ const ui = {
 try { ui.d.docId = localStorage.getItem('medup-doc'); } catch (e) {}
 const ss = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { if (v == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} } };
 ui.bootAt = Date.now();
+if (isMember()) ui.role = AUTH && AUTH.role === 'gestao' ? (qs0.get('v') === 'medico' ? 'd' : (ui.role === 'd' ? 'd' : 'a')) : 'd';
+const roleOk = r => !isMember() || (AUTH && AUTH.role === 'gestao' ? r !== 'p' : r === 'd');
 (function linkDaChamada() {   // link do médico: ?w=…&v=medico&q=<chamada> abre direto na tela de chamada recebida
   const q = qs0.get('q');
   if (q && UUIDRE.test(q)) { ss.set('medup-dcall', q); const u = new URL(location.href); u.searchParams.delete('q'); history.replaceState(null, '', u); }
+  if (qs0.get('c')) { const u = new URL(location.href); u.searchParams.delete('c'); history.replaceState(null, '', u); }   // convite fica só na memória da aba
   ui.d.pendingQ = ss.get('medup-dcall');
   ui.p.restoreQ = ss.get('medup-pcall');
 })();
@@ -27,6 +30,7 @@ function netLine() {
   return `<span class="netl ok">● Dados salvos no banco${NET.pending.length || NET.busy ? ' · enviando…' : ' · sincronizado'}</span>`;
 }
 function side() {
+  if (isMember()) return sideMember();
   const R = (k, t, s, ic) => `<button data-a="role" data-v="${k}" class="${ui.role === k ? 'on' : ''}">${I(ic)}<span>${t}<small>${s}</small></span></button>`;
   return `<div class="brand"><svg viewBox="0 0 120 120"><use href="#mark"/></svg><div>MedUp<small>Protótipo funcional</small></div></div>
  <div class="seg">${R('p', 'App do paciente', 'Plantão, remédios, consultas, visita', 'user')}${R('d', 'App do médico', 'Fila, agenda, prontuário', 'steth')}${R('a', 'Painel de gestão', 'Assinantes, escala, conteúdo', 'chart')}</div>
@@ -37,7 +41,17 @@ function side() {
  <button class="reset" data-a="reset">Reiniciar demonstração</button>
  <div class="foot">Protótipo com dados fictícios, sem valor clínico ou legal. Telemedicina conforme Resolução CFM nº 2.314/2022, IA conforme Resolução CFM nº 2.454/2026 e LGPD. O MedUp é um serviço de assinatura de cuidado médico, não é plano de saúde.<br><br>Desenvolvido por NexusUp Company<br>NexusUp.company · v${MEDUP_CONFIG.version}</div>`;
 }
-function mbar() { return [['p', 'Paciente'], ['d', 'Médico'], ['a', 'Gestão']].map(([k, t]) => `<button data-a="role" data-v="${k}" class="${ui.role === k ? 'on' : ''}">${t}</button>`).join(''); }
+function sideMember() {
+  const R = (k, t, s, ic) => `<button data-a="role" data-v="${k}" class="${ui.role === k ? 'on' : ''}">${I(ic)}<span>${t}<small>${s}</small></span></button>`;
+  return `<div class="brand"><svg viewBox="0 0 120 120"><use href="#mark"/></svg><div>MedUp<small>${AUTH ? (AUTH.role === 'gestao' ? 'Acesso de gestão' : 'Acesso de médico') : 'Acesso por convite'}</small></div></div>
+ ${AUTH ? `<div class="seg">${R('d', 'App do médico', 'Fila, agenda, prontuário', 'steth')}${AUTH.role === 'gestao' ? R('a', 'Painel de gestão', 'Escala, médicos, conteúdo', 'chart') : ''}</div>
+ <div class="hint"><b>${esc(AUTH.name || '')}</b><br>Acesso individual por convite. Você não vê os dados de cadastro, os pagamentos nem a conversa do paciente com o assistente.</div>
+ ${netLine()}<button class="reset" data-a="logout">Sair</button>` : '<div class="hint">Entre com o convite que você recebeu ou com seu e-mail e senha.</div>'}
+ <div class="foot">Protótipo com dados fictícios, sem valor clínico ou legal. O MedUp é um serviço de assinatura de cuidado médico, não é plano de saúde.<br><br>Desenvolvido por NexusUp Company<br>NexusUp.company · v${MEDUP_CONFIG.version}</div>`;
+}
+function mbar() {
+  if (isMember()) return AUTH ? (AUTH.role === 'gestao' ? [['d', 'Médico'], ['a', 'Gestão']] : [['d', 'Médico']]).map(([k, t]) => `<button data-a="role" data-v="${k}" class="${ui.role === k ? 'on' : ''}">${t}</button>`).join('') + '<button data-a="logout">Sair</button>' : '';
+  return [['p', 'Paciente'], ['d', 'Médico'], ['a', 'Gestão']].map(([k, t]) => `<button data-a="role" data-v="${k}" class="${ui.role === k ? 'on' : ''}">${t}</button>`).join(''); }
 function phone(inner, extra = '') {
   const off = D && !NET.online ? '<div class="offbar">Sem conexão · tentando de novo</div>' : '';
   return `<div class="phone"><div class="screen"><div class="notch"></div><div class="sbar"><span class="clk">${hm(Date.now())}</span><span>5G ▪▪▪</span></div>${off}${inner}${extra}</div></div>`;
@@ -65,7 +79,7 @@ function render() {
   const b0 = document.querySelector('#stage .body'), prev = b0 ? b0.scrollTop : 0;
   const keep = {}; document.querySelectorAll('#stage video.rv, #stage video.lv').forEach(v => { keep[v.id] = v; });
   const sh0 = document.querySelector('#stage .sheet h2'), sheetWas = sh0 ? sh0.textContent : null;
-  $('#stage').innerHTML = !D ? loadingView() : ui.role === 'p' ? viewP() : ui.role === 'd' ? viewD() : viewA();
+  $('#stage').innerHTML = needLogin() ? viewLogin() : !D ? loadingView() : ui.role === 'p' ? viewP() : ui.role === 'd' ? viewD() : viewA();
   for (const id in keep) { const n = document.getElementById(id); if (n && n !== keep[id] && n.tagName === 'VIDEO') n.replaceWith(keep[id]); }
   const sh1 = document.querySelector('#stage .sheet h2');   // mesma folha aberta: não repete a animação de entrada
   if (sh1 && sheetWas === sh1.textContent) document.querySelectorAll('#stage .sheet-bg, #stage .sheet').forEach(x => x.classList.add('still'));
@@ -93,6 +107,8 @@ function onData() {
     ui.booted = true; ui.seenNotif = D.notif ? D.notif.id : 0;
     if (planCode()) ui.p.s = 'home';
   }
+  if (!roleOk(ui.role)) ui.role = 'd';
+  memberProfile();
   checkAlarms(); softRender();
 }
 function onNet() { const s = $('#side'); if (s && D) { const n = s.querySelector('.netl'); if (n) n.outerHTML = netLine(); } }
@@ -152,9 +168,11 @@ function act(a, d, el) {
   const p = ui.p, dd = ui.d;
   if (a.startsWith('su-') && signupAct(a, d)) return;
   if (a.startsWith('rx-') && rxAct(a, d)) return;
+  if (a.startsWith('li-') && loginAct(a)) return;
   switch (a) {
     /* geral */
-    case 'role': ui.role = d.v; render(); break;
+    case 'role': if (roleOk(d.v)) { ui.role = d.v; render(); } break;
+    case 'logout': logout(); break;
     case 'retry': pull(true); render(); break;
     case 'reset': rtcStop('p'); rtcStop('d'); newWorkspace(); ui.booted = false; Object.assign(ui.p, { s: 'welcome', tab: 'home', prev: [], sel: null, curQ: null, sheet: null, medForm: null }); Object.assign(ui.d, { s: 'home', tab: 'home', callId: null, sheet: null }); ui.alerted = {}; render(); pull(true); break;
     case 'newwin': window.open(shareLink('&v=medico'), 'medup-medico', 'width=480,height=900'); break;
@@ -218,6 +236,7 @@ function act(a, d, el) {
     case 'ctl': { const side = ui.role === 'd' ? 'd' : 'p', st = ui[side]; if (d.v === 'mic') st.mic = st.mic === false; if (d.v === 'cam') st.cam = st.cam === false; if (d.v === 'chat') localToast(ui.role, 'Chat da consulta (simulado)'); applyMute(side); render(); break; }
     case 'sim-accept': { const q = myQ(); if (q) acceptQ(q.id, 'auto'); break; }
     case 'sel-link': if (el && el.select) { el.select(); try { el.setSelectionRange(0, 99999); } catch (e) {} } break;
+    case 'inv-retry': { const q = myQ(); if (q) delete INVS[q.id]; render(); break; }
     case 'doc-link-wa': {   // o próprio <a> abre o WhatsApp; redesenhar agora tiraria o link da tela e cancelaria a abertura
       if (!myQ()) break;
       p.linkSent = true; clearTimeout(timers.accept);            // com médico de verdade a caminho, não simula sozinho
@@ -225,7 +244,7 @@ function act(a, d, el) {
       setTimeout(render, 700); break; }
     case 'copy-doc-link': {
       const q = myQ(); if (!q) break;
-      const l = docLink(q);
+      const l = docLink(q); if (!l) { localToast('p', 'Gerando o link seguro, um instante…'); render(); break; }
       p.linkSent = true; clearTimeout(timers.accept);
       const okMsg = 'Link copiado. Cole no WhatsApp do médico: ele abre direto na chamada.';
       const falhou = 'Não consegui copiar sozinho. Toque no link acima, segure e escolha Copiar.';
@@ -358,6 +377,21 @@ function act(a, d, el) {
     case 'a-docsave': { const n = val('nd-n'), crm = val('nd-crm'); if (!n || !crm) { localToast('a', 'Informe nome e CRM.'); render(); break; }
       put('medup_doctors', { id: newId(), name: n.slice(0, 80), crm: crm.slice(0, 12), uf: (val('nd-uf') || 'MA').toUpperCase().slice(0, 2), rqe: val('nd-rqe').slice(0, 12) || null, specialty: val('nd-sp').slice(0, 60) || 'Clínica geral', role: val('nd-r'), status: 'em_validacao', online: false });
       log('Médico cadastrado para validação — ' + n); ui.a.sheet = null; render(); break; }
+    case 'a-invite': {   // convite sem chamada: médico ou gestão novo
+      memberInvite(d.v).then(l => {
+        const texto = 'Convite para o MedUp (' + (d.v === 'gestao' ? 'gestão' : 'médico') + '), vale 24 horas: ' + l;
+        const ok = () => { localToast('a', 'Convite copiado. Mande para a pessoa: ela cria o acesso com e-mail e senha.'); render(); };
+        if (navigator.share && matchMedia('(pointer:coarse)').matches) navigator.share({ title: 'Convite MedUp', text: texto }).then(ok, () => {});
+        else if (navigator.clipboard) navigator.clipboard.writeText(texto).then(ok, () => { localToast('a', l); render(); });
+        else { localToast('a', l); render(); }
+      }).catch(e => { localToast('a', 'Não foi possível gerar o convite: ' + (e.message || e)); render(); });
+      break; }
+    case 'a-member-rm': {
+      const m = (D.members || []).find(x => x.id === d.id); if (!m) break;
+      if (!confirm('Remover o acesso de ' + m.name + '? A pessoa sai na hora e precisa de um convite novo para voltar.')) break;
+      rpc('medup_member_remove', { p_key: WS, p_member: m.id }).then(() => { localToast('a', 'Acesso de ' + m.name + ' removido.'); pull(true); })
+        .catch(e => { localToast('a', 'Não foi possível remover: ' + (e.message || e)); render(); });
+      break; }
     case 'a-validate': { const doc = docById(d.id); put('medup_doctors', { id: d.id, status: 'ativo' }); log('CRM validado — ' + (doc ? doc.name : '')); render(); break; }
     case 'a-vsave': { const t = val('nv-t'); if (!t) { localToast('a', 'Informe o título.'); render(); break; } const u = val('nv-u');
       put('medup_videos', { id: newId(), title: t.slice(0, 120), theme: val('nv-th'), publish_date: val('nv-d') || null, status: u ? 'publicado' : 'planejado', video_url: u || null, duration_s: 60 }); log('Novo tema na fila do vídeo do dia — ' + t); ui.a.sheet = null; render(); break; }
@@ -376,7 +410,7 @@ document.addEventListener('click', e => {
   if (bg && e.target === bg) { if (ui.p.sheet === 'alarm') return; ui.p.sheet = null; ui.d.sheet = null; ui.a.sheet = null; render(); return; }
   const el = e.target.closest('[data-a]'); if (!el || el.classList.contains('sheet-bg')) return;
   if (el.tagName === 'SELECT') return;
-  if (!D && !['retry', 'role', 'reset'].includes(el.dataset.a)) return;
+  if (!D && !['retry', 'role', 'reset', 'logout'].includes(el.dataset.a) && !el.dataset.a.startsWith('li-')) return;
   act(el.dataset.a, el.dataset, el);
 });
 document.addEventListener('change', e => { if (D) onChange(e); suInput(e); if (D) rxInput(e); });

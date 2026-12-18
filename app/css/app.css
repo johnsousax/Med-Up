@@ -378,3 +378,8 @@ tr.today td{background:#F3F6FF}
 button.muted.sm, .kpi .d .linkb { position:relative }
 button.muted.sm::after, .kpi .d .linkb::after { content:''; position:absolute; inset:-8px -6px }
 button.chip { min-height:32px }
+/* v0.5.0 — login por convite */
+.lgbox{flex:1;justify-content:center;gap:14px;max-width:420px;margin:0 auto;width:100%}
+.lgerr{background:#FDECEA;color:#9B1C12;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.4}
+.dlink.wait{color:var(--grey);font-family:inherit;font-size:13px;line-height:1.4}
+.mbar button[data-a="logout"]{color:var(--red)}

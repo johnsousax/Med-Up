@@ -78,7 +78,29 @@ function wsKey() {
   } catch (e) { k = k || newId(); }
   return k;
 }
-let WS = wsKey();
+/* Dois jeitos de acessar um ambiente:
+   - dono: o aparelho que criou o ambiente guarda a chave (WS). Ela nunca sai dele.
+   - membro: médico ou gestão convidado entra com e-mail e senha e usa uma sessão (AUTH.session).
+   O link do médico leva só um convite (c=), que vale 24 h e dá acesso de médico. */
+const QS = new URLSearchParams(location.search);
+const INVITE = (() => { const c = QS.get('c'); if (c && /^[0-9a-f]{48}$/.test(c)) { try { sessionStorage.setItem('medup-inv', c); } catch (e) {} return c; } try { return sessionStorage.getItem('medup-inv'); } catch (e) { return null; } })();
+let AUTH = (() => { try { const a = JSON.parse(localStorage.getItem('medup-sess') || 'null'); return a && a.session ? a : null; } catch (e) { return null; } })();
+const MODE = (() => {
+  let m;
+  if (QS.get('w')) m = 'dono';
+  else if (QS.get('c')) m = 'membro';
+  else { try { m = sessionStorage.getItem('medup-modo') || localStorage.getItem('medup-modo'); } catch (e) {} }
+  if (m !== 'dono' && m !== 'membro') m = AUTH ? 'membro' : 'dono';
+  try { sessionStorage.setItem('medup-modo', m); localStorage.setItem('medup-modo', m); } catch (e) {}
+  return m;
+})();
+const isMember = () => MODE === 'membro';
+const needLogin = () => isMember() && !AUTH;
+function setAuth(a) {
+  AUTH = a && a.session ? { session: a.session, ws: a.ws, role: a.role, name: a.name, member: a.member } : null;
+  try { if (AUTH) localStorage.setItem('medup-sess', JSON.stringify(AUTH)); else localStorage.removeItem('medup-sess'); } catch (e) {}
+}
+let WS = isMember() ? null : wsKey();
 
 async function rpc(fn, args) {
   const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 12000);
@@ -93,7 +115,7 @@ async function rpc(fn, args) {
     return txt ? JSON.parse(txt) : null;
   } finally { clearTimeout(tm); }
 }
-const cacheKey = () => 'medup-cache-' + WS;
+const cacheKey = () => 'medup-cache-' + (isMember() ? 'm-' + (AUTH ? AUTH.member : '') : WS);
 function loadCache() { try { const r = localStorage.getItem(cacheKey()); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
 function saveCache() { try { if (D) localStorage.setItem(cacheKey(), JSON.stringify(D)); } catch (e) {} }
 function applyState(s) {
@@ -103,15 +125,22 @@ function applyState(s) {
 }
 async function pull(force) {
   if (NET.pending.length || NET.busy || (NET.pulling && !force)) return false;
-  const ws = WS, seq = NET.wseq; NET.pulling = true;
+  if (needLogin()) return false;
+  const ws = WS, sess = AUTH && AUTH.session, seq = NET.wseq; NET.pulling = true;
   try {
-    const s = await rpc('medup_state', { p_key: ws, p_rev: force || !D ? null : D.rev });
-    if (ws !== WS) return false;                            // trocou de ambiente no meio
+    const rev = force || !D ? null : D.rev;
+    const s = isMember() ? await rpc('medup_session_state', { p_session: sess, p_rev: rev }) : await rpc('medup_state', { p_key: ws, p_rev: rev });
+    if (ws !== WS || sess !== (AUTH && AUTH.session)) return false;   // trocou de ambiente ou de sessão no meio
     NET.online = true; NET.err = null; NET.synced = Date.now();
     if (s && s.same) { onNet(); return false; }
     if (NET.pending.length || NET.busy || seq !== NET.wseq) { setTimeout(() => pull(false), 150); return false; }   // houve gravação local no meio: lê de novo
     applyState(s); onData(); onNet(); return true;
-  } catch (e) { NET.online = false; NET.err = String(e.message || e); onNet(); return false; }
+  } catch (e) {
+    const msg = String(e.message || e);
+    if (sess !== (AUTH && AUTH.session)) return false;   // resposta de uma sessão que já terminou (saiu no meio)
+    if (isMember() && /sessão expirada|acesso removido/.test(msg)) { sessionEnded(msg); return false; }
+    NET.online = false; NET.err = msg; onNet(); return false;
+  }
   finally { NET.pulling = false; }
 }
 /* grava uma linha (otimista: muda na tela na hora e envia ao banco em fila) */
@@ -130,9 +159,10 @@ async function flush() {
   if (NET.busy) return; NET.busy = true; onNet();
   while (NET.pending.length) {
     const [t, r] = NET.pending[0];
-    try { await rpc('medup_save', { p_key: WS, p_table: t, p_row: r }); NET.pending.shift(); NET.online = true; NET.err = null; }
+    try { await (isMember() ? rpc('medup_session_save', { p_session: AUTH && AUTH.session, p_table: t, p_row: r }) : rpc('medup_save', { p_key: WS, p_table: t, p_row: r })); NET.pending.shift(); NET.online = true; NET.err = null; }
     catch (e) {
       const msg = String(e.message || e);
+      if (isMember() && /sessão expirada|acesso removido/.test(msg)) { NET.busy = false; sessionEnded(msg); return; }
       if (e.status && e.status < 500 && e.status !== 408 && e.status !== 429) {
         console.warn('MedUp: gravação recusada', t, msg); NET.pending.shift(); NET.wseq++; NET.refused = true;   // relê tudo do banco: desfaz a mudança na tela
         if (typeof localToast === 'function') { localToast(ui.role || 'p', 'Não foi possível salvar: ' + msg + '.'); if (typeof render === 'function') setTimeout(render, 0); }
@@ -155,7 +185,31 @@ function newWorkspace() {
 const QWAIT_MAX = 30 * 60000, QCALL_MAX = 3 * 3600000;
 const qLive = q => !!q && (q.status === 'aguardando' ? Date.now() - Date.parse(q.created_at) < QWAIT_MAX
   : q.status === 'em_consulta' ? Date.now() - Date.parse(q.started_at || q.created_at) < QCALL_MAX : false);
-const shareLink = (extra = '') => location.origin + location.pathname + '?w=' + WS + extra;
+const shareLink = (extra = '') => location.origin + location.pathname + '?w=' + WS + extra;   // link com a chave: só para o próprio dono
+/* sessão de membro acabou (saiu, expirou ou o dono tirou o acesso): volta para a tela de login */
+function sessionEnded(msg) {
+  setAuth(null); D = null; NET.pending = []; NET.err = null;
+  ui.login = Object.assign(ui.login || {}, { msg: msg || '' });
+  if (typeof render === 'function') render();
+}
+/* convite de médico para uma chamada (o dono gera; o link não leva a chave) */
+const INVS = {};
+function docInviteLink(q) {
+  const v = INVS[q.id];
+  if (v && v.token && Date.now() - v.at < 20 * 3600000) return location.origin + location.pathname + '?v=medico&q=' + q.id + '&c=' + v.token;
+  if (!v || (!v.busy && !v.token && Date.now() - v.at > 5000)) {
+    INVS[q.id] = { busy: true, at: Date.now() };
+    rpc('medup_invite', { p_key: WS, p_role: 'medico', p_queue: q.id })
+      .then(r => { INVS[q.id] = { token: r.token, at: Date.now() }; })
+      .catch(e => { INVS[q.id] = { err: String(e.message || e), at: Date.now() }; })
+      .then(() => { if (typeof softRender === 'function') softRender(); });
+  }
+  return null;
+}
+async function memberInvite(role) {    // convite sem chamada (gestão chama médicos ou gestores)
+  const r = await rpc('medup_invite', { p_key: WS, p_role: role, p_queue: null });
+  return location.origin + location.pathname + '?v=' + (role === 'gestao' ? 'gestao' : 'medico') + '&c=' + r.token;
+}
 
 /* ---------------- regras de negócio ---------------- */
 const me = () => D.patients.find(p => p.relation === 'titular') || { id: null, name: 'Marina Costa', age: 34 };

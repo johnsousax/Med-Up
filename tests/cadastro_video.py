@@ -25,7 +25,7 @@ with sync_playwright() as p:
     def ctx_new():
         c = b.new_context(viewport={'width': W, 'height': H}, timezone_id='America/Sao_Paulo', permissions=['camera', 'microphone', 'clipboard-read', 'clipboard-write'])
         c.route('**/fonts.googleapis.com/**', lambda r: r.abort()); c.route('**/fonts.gstatic.com/**', lambda r: r.abort())
-        c.route('https://xrejrjdlsvlnjrravlxd.supabase.co/rest/v1/rpc/*', mock.handle)
+        c.route('https://nukdhyvnotaxibfiflel.supabase.co/rest/v1/rpc/*', mock.handle)
         c.route('**/api/turn*', mock.api_turn)
         c.route('https://viacep.com.br/ws/**', viacep)
         # servidor de retransmissão (TURN) simulado: o app busca as credenciais por chave, como na Metered
@@ -39,7 +39,7 @@ with sync_playwright() as p:
     pp = cp.new_page(); pd = cd.new_page()
     for pg, n in ((pp, 'P'), (pd, 'D')):
         pg.on('pageerror', lambda e, n=n: errs.append(n + ' PAGE ' + str(e)))
-        pg.on('console', lambda m, n=n: errs.append(n + ' CONSOLE ' + m.text) if m.type == 'error' else None)
+        pg.on('console', lambda m, n=n: errs.append(n + ' CONSOLE ' + m.text) if m.type in ('error', 'warning') and 'recusada' in m.text or m.type == 'error' else None)
     pp.goto(f'http://localhost:8790/?w={WS}'); pp.wait_for_timeout(1200)
     # ---- cadastro ----
     pp.click('[data-a="p-go"][data-s="signup"]'); pp.wait_for_timeout(200); shot(pp, '01signup')
@@ -85,8 +85,10 @@ with sync_playwright() as p:
     pp.click('[data-a="tri"][data-k="sym"][data-v="Febre"]'); pp.click('[data-a="tri-send"]'); pp.wait_for_timeout(800); shot(pp, '08calling')
     assert 'Teste de vídeo de verdade' in pp.inner_text('#stage')
     # o link aparece na tela, com WhatsApp e Copiar (envio manual)
+    pp.wait_for_selector('#doc-link', timeout=5000)   # o convite é gerado no servidor
     shown = pp.input_value('#doc-link')
-    assert 'v=medico' in shown and '&q=' in shown, shown
+    assert 'v=medico' in shown and '&q=' in shown and '&c=' in shown, shown
+    assert 'w=' not in shown and pp.evaluate('WS') not in shown, 'o link do médico levou a chave do ambiente'
     wa = pp.get_attribute('[data-a="doc-link-wa"]', 'href')
     from urllib.parse import unquote
     assert wa.startswith('https://wa.me/?text=') and shown in unquote(wa) and 'Ana Paula Souza' in unquote(wa), wa
@@ -106,7 +108,17 @@ with sync_playwright() as p:
     assert link == shown, (link, shown)
     assert 'Link copiado' in pp.inner_text('#stage'), 'sem aviso de link copiado'
     shot(pp, '08b_link_enviado')
-    pd.goto(link); pd.wait_for_timeout(1500); shot(pd, '09doc_link')
+    pd.goto(link); pd.wait_for_timeout(1500); shot(pd, '09a_login')
+    # médico convidado: cria o acesso com nome, e-mail e senha (o convite mostra só o primeiro nome do paciente)
+    assert 'Criar seu acesso' in pd.inner_text('#stage') and 'Ana' in pd.inner_text('#stage'), pd.inner_text('#stage')[:300]
+    assert '&c=' not in pd.url, 'convite continuou na barra'
+    pd.fill('#li-name', 'Dra. Teste Convite'); pd.fill('#li-email', 'dra.teste@exemplo.com'); pd.fill('#li-pass', '123')
+    pd.click('[data-a="li-go"]'); pd.wait_for_timeout(200)
+    assert '8 caracteres' in pd.inner_text('#stage'), 'aceitou senha curta'
+    pd.fill('#li-pass', 'senha-forte-1'); pd.click('[data-a="li-go"]'); pd.wait_for_timeout(1800); shot(pd, '09doc_link')
+    assert pd.evaluate("isMember() && !!AUTH && AUTH.role === 'medico' && WS === null"), 'médico entrou sem sessão de membro'
+    assert pd.evaluate("D.accounts.length === 0 && D.ai.length === 0"), 'médico recebeu dados do cadastro/assistente do paciente'
+    assert pd.locator('#mbar [data-v="p"], #side [data-v="p"]').count() == 0, 'médico vê o app do paciente'
     assert pd.locator('.call.inc').count() == 1 and 'Ana Paula Souza' in pd.inner_text('.call.inc'), pd.inner_text('#stage')[:300]
     assert '&q=' not in pd.url, 'link continuou com a chamada na barra'
     pd.click('.call.inc [data-a="d-accept"]')
@@ -171,8 +183,27 @@ with sync_playwright() as p:
     pd.click('[data-a="d-end"]'); pd.wait_for_timeout(2500); shot(pp, '12summary')
     assert 'Consulta finalizada' in pp.inner_text('#stage')
     assert pp.evaluate("!RTC.p && !MEDIA.p") and pd.evaluate("!RTC.d && !MEDIA.d"), 'câmera continuou ligada'
+    # sessão do médico: sair derruba; entrar de novo com e-mail e senha; o dono remove o acesso e ele cai para o login
+    sess_antiga = pd.evaluate('AUTH.session')
+    n_antes = len(errs)
+    pd.evaluate("ui.d.s='home'; ui.d.callId=null; render()"); pd.locator('[data-a="logout"]:visible').first.click(); pd.wait_for_timeout(600)
+    assert 'Entrar no MedUp' in pd.inner_text('#stage') and pd.evaluate('AUTH') is None, 'não saiu'
+    pd.fill('#li-email', 'dra.teste@exemplo.com'); pd.fill('#li-pass', 'errada-123'); pd.click('[data-a="li-go"]'); pd.wait_for_timeout(600)
+    assert 'incorretos' in pd.inner_text('#stage'), pd.inner_text('#stage')[:200]
+    pd.fill('#li-pass', 'senha-forte-1'); pd.click('[data-a="li-go"]'); pd.wait_for_timeout(1500)
+    assert pd.evaluate('!!AUTH && AUTH.session !== ' + json.dumps(sess_antiga)), 'não entrou de novo'
+    mid = pd.evaluate('AUTH.member')
+    pp.evaluate("ui.role='a'; ui.a.tab='medicos'; render()"); pp.wait_for_timeout(300)
+    assert 'Dra. Teste Convite' in pp.inner_text('#stage'), 'dono não vê o acesso'
+    pp.on('dialog', lambda dlg: dlg.accept())
+    pp.click(f'[data-a="a-member-rm"][data-id="{mid}"]'); pp.wait_for_timeout(800)
+    pd.evaluate('pull(true)'); pd.wait_for_timeout(1200)
+    errs[n_antes:] = [e for e in errs[n_antes:] if 'status of 400' not in e]   # 400 esperado: banco recusa a sessão removida
+    assert 'Entrar no MedUp' in pd.inner_text('#stage') and 'removido' in pd.inner_text('#stage'), pd.inner_text('#stage')[:200]
+    print('login do médico: sair, senha errada, entrar de novo e acesso removido ok')
     print('scrollW', pp.evaluate('document.documentElement.scrollWidth'), W)
     b.close()
+errs[n_antes:] = [e for e in errs[n_antes:] if 'status of 400' not in e]   # sincronizações que já estavam a caminho quando o acesso caiu
 bad = [e for e in errs if 'fonts.g' not in e and 'ERR_FAILED' not in e]
 print('ERRS', bad[:10])
 assert not bad, bad
