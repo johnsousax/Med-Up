@@ -42,8 +42,9 @@ async function getMedia(side) {
   const m = MEDIA[side];
   if (m && m.getTracks().some(t => t.readyState === 'live')) return m;
   let s;
-  try { s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: { echoCancellation: true, noiseSuppression: true } }); }
+  try { s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 } }, audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
   catch (e) { s = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  s.getVideoTracks().forEach(t => { try { t.contentHint = 'motion'; } catch (e) {} });   // rosto em movimento: prefere fluidez a nitidez
   MEDIA[side] = s; applyMute(side); return s;
 }
 function applyMute(side) {
@@ -74,7 +75,8 @@ function newSession(side, qid) {
           : 'O vídeo não conectou nesta rede. Toque em Reconectar.';
       }
     }
-    if (s.state === 'connected') { s.err = null; RTC.tries[qid] = 0; }
+    if (s.state === 'connected') { s.err = null; RTC.tries[qid] = 0; clearTimeout(s.discT); }
+    if (s.state === 'disconnected' && side === 'd') { clearTimeout(s.discT); s.discT = setTimeout(() => { if (RTC.d === s && s.pc.connectionState === 'disconnected') rtcStartDoctor(qid); }, 8000); }
     rtcStatusPaint(); attachVideos();
   };
   RTC[side] = s; return s;
@@ -83,6 +85,52 @@ function rtcStop(side, keepMedia) {
   const s = RTC[side];
   if (s) { try { s.pc.close(); } catch (e) {} RTC[side] = null; }
   if (!keepMedia && MEDIA[side]) { MEDIA[side].getTracks().forEach(t => t.stop()); MEDIA[side] = null; }
+}
+/* Qualidade que se adapta à internet. Cada lado mede o próprio envio a cada 2 s (perda, atraso e banda
+   que a rede deixa) e desce ou sobe um degrau. O áudio tem prioridade; no pior caso o vídeo pausa e a voz segue. */
+const QLV = [
+  { br: 600000, scale: 1, fps: 24 },
+  { br: 350000, scale: 1.5, fps: 20 },
+  { br: 180000, scale: 2, fps: 15 },
+  { br: 0, off: true }                                        // só áudio
+];
+async function rtcSetLevel(s, lv) {
+  s.q = lv; s.qAt = Date.now();
+  for (const snd of s.pc.getSenders()) {
+    if (!snd.track) continue;
+    try {
+      const pr = snd.getParameters(); if (!pr.encodings || !pr.encodings.length) pr.encodings = [{}];
+      if (snd.track.kind === 'audio') { pr.encodings[0].priority = 'high'; pr.encodings[0].networkPriority = 'high'; pr.encodings[0].maxBitrate = 48000; }
+      else {
+        const L = QLV[lv];
+        pr.encodings[0].active = !L.off; pr.encodings[0].priority = 'low'; pr.encodings[0].networkPriority = 'low';
+        if (!L.off) { pr.encodings[0].maxBitrate = L.br; pr.encodings[0].scaleResolutionDownBy = L.scale; pr.encodings[0].maxFramerate = L.fps; }
+        pr.degradationPreference = 'maintain-framerate';
+      }
+      await snd.setParameters(pr);
+    } catch (e) { /* navegador sem esse ajuste: segue na qualidade padrão */ }
+  }
+  rtcStatusPaint();
+}
+async function rtcQuality(s) {
+  if (!s || s.state !== 'connected' || s.qBusy || Date.now() - (s.qCheck || 0) < 2000) return;
+  s.qBusy = true; s.qCheck = Date.now();
+  try {
+    const st = await s.pc.getStats(); let lost = 0, rtt = 0, avail = 0, outB = 0, outT = 0;
+    st.forEach(r => {
+      if (r.type === 'remote-inbound-rtp' && r.kind === 'video') { lost = Math.max(lost, r.fractionLost || 0); rtt = Math.max(rtt, r.roundTripTime || 0); }
+      if (r.type === 'candidate-pair' && r.nominated && r.state === 'succeeded') { avail = r.availableOutgoingBitrate || 0; rtt = Math.max(rtt, r.currentRoundTripTime || 0); }
+      if (r.type === 'outbound-rtp' && r.kind === 'video') { outB = r.bytesSent || 0; outT = r.timestamp || 0; }
+    });
+    const lv = s.q || 0, cur = QLV[lv], since = Date.now() - (s.qAt || 0);
+    const ruim = lost > 0.08 || rtt > 0.6 || (avail && cur.br && avail < cur.br * 0.7) || (avail && avail < 90000);
+    const bom = lost < 0.02 && rtt < 0.35 && (!avail || lv === 0 || avail > QLV[lv - 1].br * 1.3);
+    s.qGood = bom ? (s.qGood || 0) + 1 : 0;
+    if (ruim && lv < QLV.length - 1 && since > 4000) await rtcSetLevel(s, lv + 1);
+    else if (lv > 0 && s.qGood >= 4 && since > 10000) { s.qGood = 0; await rtcSetLevel(s, lv - 1); }
+    s.qStat = { lost, rtt, avail, outB, outT };
+  } catch (e) {}
+  s.qBusy = false;
 }
 /* médico: cria a oferta */
 async function rtcStartDoctor(qid) {
@@ -99,6 +147,7 @@ async function rtcStartDoctor(qid) {
     if (media) media.getTracks().forEach(t => s.pc.addTrack(t, media));
     else { s.pc.addTransceiver('video', { direction: 'recvonly' }); s.pc.addTransceiver('audio', { direction: 'recvonly' }); }
     await s.pc.setLocalDescription(await s.pc.createOffer());
+    rtcSetLevel(s, 0);
     await waitIce(s.pc);
   } catch (e) { console.warn('MedUp vídeo:', e); if (RTC.d === s) { s.err = 'Não foi possível iniciar o vídeo neste aparelho. Toque em Reconectar.'; rtcStatusPaint(); } return; }
   if (RTC.d !== s) return;
@@ -121,6 +170,7 @@ async function rtcAnswer(qid, row) {
     await s.pc.setRemoteDescription(o.sdp);
     if (media) media.getTracks().forEach(t => s.pc.addTrack(t, media));
     await s.pc.setLocalDescription(await s.pc.createAnswer());
+    rtcSetLevel(s, 0);
     await waitIce(s.pc);
   } catch (e) { console.warn('MedUp vídeo:', e); s.err = 'Não foi possível iniciar o vídeo.'; s.busy = false; rtcStatusPaint(); return; }
   if (RTC.p !== s) return;
@@ -131,6 +181,7 @@ async function rtcAnswer(qid, row) {
 /* roda a cada segundo: liga as pontas conforme o banco */
 async function rtcTick() {
   if (!D || !rtcSupported()) return;
+  rtcQuality(RTC.d); rtcQuality(RTC.p);
   const sd = RTC.d;
   if (sd) {
     const q = D.queue.find(x => x.id === sd.qid);
@@ -157,6 +208,8 @@ function rtcStatusText(side) {
     if (side === 'p') { const q = typeof myQ === 'function' ? myQ() : null; return q && q.auto ? 'Atendimento simulado, sem vídeo do médico' : 'Aguardando o médico abrir o vídeo…'; }
     return 'Vídeo desligado';
   }
+  if (!s.err && s.state === 'connected' && s.q === 3) return 'Internet fraca: só áudio por enquanto';
+  if (!s.err && s.state === 'connected' && s.q >= 1) return 'Internet fraca: qualidade reduzida';
   return s.err || RTC_TXT[s.state] || 'Conectando vídeo…';
 }
 function rtcStatusPaint() {

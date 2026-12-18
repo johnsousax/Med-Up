@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## v0.4.6 — 18/12/2026 · Chamada estável em internet fraca (4G/5G de rua)
+- **Qualidade adaptativa:** cada lado mede o próprio envio a cada 2 s (perda, atraso, banda) e desce ou sobe um degrau: 600 kbps → 350 kbps (menor) → 180 kbps (menor, 15 qps) → só áudio. Volta sozinho quando a internet melhora.
+- **Áudio com prioridade** sobre o vídeo; vídeo prefere manter a fluidez a manter a nitidez (`maintain-framerate`, `contentHint = motion`), câmera em 24 qps.
+- Aviso na tela: "Internet fraca: qualidade reduzida" / "só áudio por enquanto".
+- Conexão instável por mais de 8 s: o médico refaz a ligação sozinho, sem esperar a queda total.
+- Teste `cadastro_video.py` simula perda de pacotes e confere a descida, o modo só áudio e a volta do vídeo.
+
 ## v0.4.5 — 18/12/2026 · App se atualiza sozinho
 - O app aberto no celular confere a versão publicada a cada 2 minutos e ao voltar para ele; se houver versão nova, recarrega sozinho na primeira hora segura (fora de chamada, sem folha aberta, sem campo em edição, fora do cadastro). Ninguém precisa fechar e abrir o app para pegar correções.
 

@@ -115,6 +115,28 @@ with sync_playwright() as p:
     print('estado', pd.evaluate("RTC.d&&RTC.d.state"), pp.evaluate("RTC.p&&RTC.p.state"), 'vídeo', pd.evaluate("(document.getElementById('rv-d')||{}).videoWidth"), pp.evaluate("(document.getElementById('rv-p')||{}).videoWidth"))
     print('status', pd.inner_text('.rtcst'), '|', pp.inner_text('.rtcst'))
     assert ok_d and ok_p, 'vídeo não conectou'
+    # qualidade adaptativa: começa no nível normal, áudio com prioridade
+    pd.wait_for_timeout(800)
+    prm = pd.evaluate("JSON.stringify(RTC.d.pc.getSenders().filter(x=>x.track).map(x=>({k:x.track.kind, e:x.getParameters().encodings[0]})))")
+    print('envio', prm)
+    pj = json.loads(prm); vid = [x for x in pj if x['k'] == 'video'][0]['e']; aud = [x for x in pj if x['k'] == 'audio'][0]['e']
+    assert vid.get('maxBitrate') == 600000 and aud.get('priority') == 'high', prm
+    # internet ruim no médico: desce até só áudio, a chamada continua; depois volta o vídeo
+    pd.evaluate("rtcSetLevel(RTC.d, 3)"); pd.wait_for_timeout(1500)
+    assert pd.evaluate("RTC.d.pc.getSenders().find(x=>x.track&&x.track.kind==='video').getParameters().encodings[0].active === false")
+    assert 'só áudio' in pd.inner_text('.rtcst'), pd.inner_text('.rtcst')
+    assert pd.evaluate("RTC.d.state") == 'connected' and pp.evaluate("RTC.p.state") == 'connected'
+    pd.evaluate("rtcSetLevel(RTC.d, 0)")
+    assert wait_for(pp, "(()=>{const v=document.getElementById('rv-p');return v&&v.videoWidth>0&&!v.paused})()", 10), 'vídeo não voltou'
+    pd.wait_for_timeout(2500)
+    assert pd.inner_text('.rtcst') == 'Vídeo conectado', pd.inner_text('.rtcst')
+    # perda de pacotes simulada: o app desce de nível sozinho e avisa
+    pd.evaluate("(()=>{const pc=RTC.d.pc; pc._gs=pc.getStats.bind(pc); pc.getStats=async()=>new Map([['x',{type:'remote-inbound-rtp',kind:'video',fractionLost:0.2,roundTripTime:0.9}]]); RTC.d.qAt=0;})()")
+    assert wait_for(pd, "RTC.d.q >= 1", 10), 'não baixou a qualidade com internet ruim'
+    assert 'Internet fraca' in pd.inner_text('.rtcst'), pd.inner_text('.rtcst')
+    print('internet ruim → nível', pd.evaluate("RTC.d.q"), '|', pd.inner_text('.rtcst'))
+    pd.evaluate("(()=>{const pc=RTC.d.pc; pc.getStats=pc._gs;})()"); pd.evaluate("rtcSetLevel(RTC.d, 0)"); pd.wait_for_timeout(1200)
+    print('qualidade adaptativa ok, nível', pd.evaluate("RTC.d.q"), 'stats', pd.evaluate("JSON.stringify(RTC.d.qStat||{})"))
     # os dois lados usaram a retransmissão configurada e gravaram o diagnóstico da rede
     for pg, sd in ((pd, 'd'), (pp, 'p')):
         urls = pg.evaluate(f"JSON.stringify(RTC.{sd}.pc.getConfiguration().iceServers.map(x => x.urls))")
