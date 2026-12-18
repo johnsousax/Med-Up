@@ -1,5 +1,8 @@
 # Histórico de versões
 
+## v0.4.5 — 18/12/2026 · App se atualiza sozinho
+- O app aberto no celular confere a versão publicada a cada 2 minutos e ao voltar para ele; se houver versão nova, recarrega sozinho na primeira hora segura (fora de chamada, sem folha aberta, sem campo em edição, fora do cadastro). Ninguém precisa fechar e abrir o app para pegar correções.
+
 ## v0.4.4 — 18/12/2026 · Servidor de retransmissão ligado
 - Vídeo passa a usar o servidor de retransmissão (TURN) da Metered (`MEDUP_CONFIG.turn`): médico e paciente em redes diferentes (4G, 5G, outro Wi-Fi) se conectam.
 - Conta Metered da NexusUp, plano grátis de 500 MB/mês (o de 20 GB pede cartão para liberar). Uso e credenciais no painel dashboard.metered.ca.

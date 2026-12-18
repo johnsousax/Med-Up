@@ -411,6 +411,26 @@ setInterval(() => { if (!D) return; if (inCallUi()) pull(false); rtcTick(); }, 1
 setInterval(() => { if (!document.hidden && D) pull(false); }, MEDUP_CONFIG.pollMs);
 setInterval(() => { if (D) checkAlarms(); }, 15000);
 setInterval(() => { if (D && ui.role === 'd' && ui.d.s === 'home' && D.queue.some(q => q.status === 'aguardando')) softRender(); }, 15000);
+/* ---------- atualização sozinha ----------
+   Quem deixa o app aberto no celular continuaria com o código antigo. A cada 2 min (e ao voltar para o app)
+   ele confere a versão publicada; se mudou, recarrega na primeira hora segura: fora de chamada, sem folha
+   aberta, sem campo em edição e fora do cadastro. */
+const UPD = { v: null };
+function updSafe() {
+  const a = document.activeElement;
+  return !inCallUi() && !ui.p.sheet && !ui.d.sheet && !ui.a.sheet && !['signup', 'verify', 'consent'].includes(ui.p.s)
+    && !(a && ['INPUT', 'TEXTAREA', 'SELECT'].includes(a.tagName) && a.closest('#stage'));
+}
+function updTry() { if (UPD.v && UPD.v !== MEDUP_CONFIG.version && updSafe()) location.reload(); }
+function updCheck() {
+  if (!location.protocol.startsWith('http')) return;
+  fetch('js/config.js?u=' + Date.now(), { cache: 'no-store' }).then(r => (r.ok ? r.text() : '')).then(t => {
+    const m = /version:\s*'([^']+)'/.exec(t); if (m) { UPD.v = m[1]; updTry(); }
+  }).catch(() => {});
+}
+setInterval(updCheck, 120000);
+setInterval(updTry, 10000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) updCheck(); });
 (function boot() {
   const c = loadCache();
   if (c && Array.isArray(c.doctors)) { applyState(c); onData(); } else render();
